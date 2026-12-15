@@ -9,7 +9,8 @@ import common.BaseSeleniumPage;
 
 public class HomePage extends BaseSeleniumPage {
 
-	@FindBy(xpath = "//p[text()='helan POL']")
+	// The demo site's user name changes on every reset, so locate the name by its class, not its text
+	@FindBy(css = "p.oxd-userdropdown-name")
 	private WebElement welcomeText;
 
 	@FindBy(xpath = "//button[@title='Assign Leave']")
@@ -48,74 +49,44 @@ public class HomePage extends BaseSeleniumPage {
 	public HomePage verifyWelcomeText() {
 		//wait.until(ExpectedConditions.visibilityOf(welcomeText));
 		waitForElementToAppear(welcomeText);
-		Assert.assertEquals(welcomeText.getText(), "helan POL");
+		Assert.assertFalse(welcomeText.getText().trim().isEmpty(), "Logged-in user name should be shown in the header");
+		return this;
+	}
+
+	// Opens a Quick Launch link, waits until that page has loaded, then returns to the Dashboard
+	// and waits until it has loaded, so the next Quick Launch button is looked for on the right page
+	private HomePage clickQuickLaunchAndReturnToDashboard(WebElement quickLaunchButton) {
+		waitForElementToAppear(quickLaunchButton);
+		quickLaunchButton.click();
+		waitForUrlToNotContain("/dashboard");
+		waitForElementToAppear(btnDashboard);
+		btnDashboard.click();
+		waitForUrlToContain("/dashboard");
 		return this;
 	}
 
 	public HomePage verifyClickingOnAssignLeave() {
-		//wait.until(ExpectedConditions.visibilityOf(btnAssignLeave));
-		waitForElementToAppear(btnAssignLeave);
-		btnAssignLeave.click();
-		//wait.until(ExpectedConditions.visibilityOf(btnDashboard));
-		waitForElementToAppear(btnDashboard);
-		btnDashboard.click();
-		return this;
-
+		return clickQuickLaunchAndReturnToDashboard(btnAssignLeave);
 	}
 
 	public HomePage verifyClickingOnLeaveList() {
-		//wait.until(ExpectedConditions.visibilityOf(btnLeaveList));
-		waitForElementToAppear(btnLeaveList);
-		btnLeaveList.click();
-		waitForElementToAppear(btnDashboard);
-		//wait.until(ExpectedConditions.visibilityOf(btnDashboard));
-		btnDashboard.click();
-		return this;
-
+		return clickQuickLaunchAndReturnToDashboard(btnLeaveList);
 	}
 
 	public HomePage verifyClickingOnTimeSheets() {
-		//wait.until(ExpectedConditions.visibilityOf(btnTimesheets));
-		waitForElementToAppear(btnTimesheets);
-		btnTimesheets.click();
-		waitForElementToAppear(btnDashboard);
-		//wait.until(ExpectedConditions.visibilityOf(btnDashboard));
-		btnDashboard.click();
-		return this;
-
+		return clickQuickLaunchAndReturnToDashboard(btnTimesheets);
 	}
 
 	public HomePage verifyClickingOnApplyLeave() {
-		waitForElementToAppear(btnApplyLeave);
-		//wait.until(ExpectedConditions.visibilityOf(btnApplyLeave));
-		btnApplyLeave.click();
-		waitForElementToAppear(btnDashboard);
-		//wait.until(ExpectedConditions.visibilityOf(btnDashboard));
-		btnDashboard.click();
-		return this;
-
+		return clickQuickLaunchAndReturnToDashboard(btnApplyLeave);
 	}
 
 	public HomePage verifyClickingOnMyLeave() {
-		waitForElementToAppear(btnMyLeave);
-		//wait.until(ExpectedConditions.visibilityOf(btnMyLeave));
-		btnMyLeave.click();
-		waitForElementToAppear(btnDashboard);
-		//wait.until(ExpectedConditions.visibilityOf(btnDashboard));
-		btnDashboard.click();
-		return this;
-
+		return clickQuickLaunchAndReturnToDashboard(btnMyLeave);
 	}
 
 	public HomePage verifyClickingOnMyTimesheets() {
-		waitForElementToAppear(btnMyTimesheet);
-		//wait.until(ExpectedConditions.visibilityOf(btnMyTimesheet));
-		btnMyTimesheet.click();
-		waitForElementToAppear(btnDashboard);
-		//wait.until(ExpectedConditions.visibilityOf(btnDashboard));
-		btnDashboard.click();
-		return this;
-
+		return clickQuickLaunchAndReturnToDashboard(btnMyTimesheet);
 	}
 
 	public AdminPage verifyClickingOnMenuAdmin() {

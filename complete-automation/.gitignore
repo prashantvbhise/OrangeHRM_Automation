@@ -1,0 +1,8 @@
+# Maven build output
+target/
+
+# Extent reports and screenshots from test runs
+reports/
+
+# IntelliJ project settings
+.idea/

@@ -21,7 +21,7 @@ public class BaseSelenium {
 	@BeforeMethod
 	public void beforeEveryMethod() {
 		
-		System.setProperty("webdriver.chrome.driver", "C:\\Selenium\\chromedriver.exe");
+		//System.setProperty("webdriver.chrome.driver", "C:\\Selenium\\chromedriver.exe");
 		
 		WebDriverFactory.setDriver(new ChromeDriver());
 		

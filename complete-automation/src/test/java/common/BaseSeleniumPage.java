@@ -14,7 +14,18 @@ public class BaseSeleniumPage {
 	public BaseSeleniumPage() {
 
 		PageFactory.initElements(WebDriverFactory.getDriver(), this);
-		wait = new WebDriverWait(WebDriverFactory.getDriver(),Duration.ofSeconds(5));
+		// The OrangeHRM demo site is often slow to load its dashboard widgets, so 5 seconds was not enough
+		wait = new WebDriverWait(WebDriverFactory.getDriver(),Duration.ofSeconds(20));
+	}
+	public void waitForUrlToContain(String fragment) {
+
+		wait.until(ExpectedConditions.urlContains(fragment));
+
+	}
+	public void waitForUrlToNotContain(String fragment) {
+
+		wait.until(ExpectedConditions.not(ExpectedConditions.urlContains(fragment)));
+
 	}
 	public void waitForElementToAppear(WebElement abc) {
 
