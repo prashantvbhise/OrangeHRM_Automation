@@ -1,6 +1,7 @@
 package pages.pim;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
 
 import base.BasePage;
 import components.AttachmentsSection;
@@ -69,6 +70,23 @@ public abstract class EmployeeRecordPage extends BasePage {
 	protected void openAddForm(String sectionHeading, String formTitle) {
 		click(XPathUtil.sectionHeaderButton(sectionHeading));
 		WaitUtils.waitForVisible(XPathUtil.heading(formTitle));
+	}
+
+	/**
+	 * Whether the signed-in user can change a field: false for a read-only field, such as an ESS user's
+	 * Employee Id. Works for text inputs, date inputs and drop-downs.
+	 */
+	public boolean isFieldEditable(String label) {
+		WebElement field = WaitUtils.waitForVisible(By.xpath(XPathUtil.formGroupByLabel(label)
+				+ "//*[self::input or self::textarea or contains(@class,'oxd-select-text ')][1]"));
+		String classes = field.getDomAttribute("class");
+		return field.isEnabled() && (classes == null || !classes.contains("disabled"));
+	}
+
+	/** Whether the tab offers a Save button: tabs an ESS user may only read, such as Job, have none. */
+	public boolean hasSaveButton() {
+		WaitUtils.waitForLoadersToDisappear();
+		return isDisplayed(By.xpath("//div[contains(@class,'orangehrm-edit-employee-content')]//button[@type='submit']"));
 	}
 
 	protected String inputValue(String label) {

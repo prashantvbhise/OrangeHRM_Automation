@@ -50,10 +50,12 @@ public class AddEmployeePage extends BasePage {
 		return this;
 	}
 
-	/** Saves, waits for the success message, and returns the new employee's Personal Details. */
+	/**
+	 * Saves and returns the new employee's Personal Details. Waits for that page, not the success message:
+	 * on the slow demo site the message can come and go unseen, although the employee was saved.
+	 */
 	public PersonalDetailsPage save() {
 		click(SAVE);
-		toast().waitForSuccess();
 		WaitUtils.waitForUrlToContain("/pim/viewPersonalDetails");
 		return new PersonalDetailsPage().waitUntilLoaded();
 	}

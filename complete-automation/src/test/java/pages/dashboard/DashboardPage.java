@@ -8,6 +8,7 @@ import pages.admin.SystemUsersPage;
 import pages.leave.LeaveListPage;
 import pages.leave.LeaveMenu;
 import pages.pim.EmployeeListPage;
+import pages.pim.PersonalDetailsPage;
 import pages.recruitment.RecruitmentMenu;
 import pages.time.TimeMenu;
 import utils.WaitUtils;
@@ -56,5 +57,11 @@ public class DashboardPage extends BasePage {
 
 	public RecruitmentMenu openRecruitment() {
 		return sideMenu().openRecruitment();
+	}
+
+	/** Opens the signed-in user's own record, at Personal Details. */
+	public PersonalDetailsPage openMyInfo() {
+		sideMenu().open(MenuItem.MY_INFO);
+		return new PersonalDetailsPage().waitUntilLoaded();
 	}
 }
