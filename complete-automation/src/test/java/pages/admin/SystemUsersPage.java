@@ -80,4 +80,29 @@ public class SystemUsersPage extends BasePage {
 		topNav().openMenu("Job", "Job Titles");
 		return new JobTitlesPage().waitUntilLoaded();
 	}
+
+	/** Opens one of the Admin lists of names, such as Employment Status or Skills. */
+	public AdminListPage openList(AdminList list) {
+		if (list.item() == null) {
+			topNav().open(list.menu());
+		} else {
+			topNav().openMenu(list.menu(), list.item());
+		}
+		return new AdminListPage(list).waitUntilLoaded();
+	}
+
+	public PayGradesPage openPayGrades() {
+		topNav().openMenu("Job", "Pay Grades");
+		return new PayGradesPage().waitUntilLoaded();
+	}
+
+	public LocationsPage openLocations() {
+		topNav().openMenu("Organization", "Locations");
+		return new LocationsPage().waitUntilLoaded();
+	}
+
+	public OrganizationStructurePage openOrganizationStructure() {
+		topNav().openMenu("Organization", "Structure");
+		return new OrganizationStructurePage().waitUntilLoaded();
+	}
 }
