@@ -4,6 +4,7 @@ import org.openqa.selenium.By;
 
 import base.UiActions;
 import pages.admin.SystemUsersPage;
+import pages.buzz.BuzzPage;
 import pages.claim.ClaimMenu;
 import pages.directory.DirectoryPage;
 import pages.leave.LeaveMenu;
@@ -67,5 +68,10 @@ public class SideMenu extends UiActions {
 	public DirectoryPage openDirectory() {
 		open(MenuItem.DIRECTORY);
 		return new DirectoryPage().waitUntilLoaded();
+	}
+
+	public BuzzPage openBuzz() {
+		open(MenuItem.BUZZ);
+		return new BuzzPage().waitUntilLoaded();
 	}
 }

@@ -5,6 +5,7 @@ import org.openqa.selenium.By;
 import base.BasePage;
 import components.MenuItem;
 import pages.admin.SystemUsersPage;
+import pages.buzz.BuzzPage;
 import pages.claim.ClaimMenu;
 import pages.directory.DirectoryPage;
 import pages.leave.LeaveListPage;
@@ -67,6 +68,10 @@ public class DashboardPage extends BasePage {
 
 	public PerformanceMenu openPerformance() {
 		return sideMenu().openPerformance();
+	}
+
+	public BuzzPage openBuzz() {
+		return sideMenu().openBuzz();
 	}
 
 	public DirectoryPage openDirectory() {
