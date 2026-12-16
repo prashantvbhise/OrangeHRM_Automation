@@ -6,7 +6,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.MonthDay;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -22,13 +21,6 @@ public final class TestDataFactory {
 
 	// Meets OrangeHRM's rules: at least 7 characters, with a letter, a number and a symbol
 	private static final String PASSWORD = "Auto@Test123";
-
-	// The demo site's holidays, which repeat every year: leave cannot be taken on them
-	private static final Set<MonthDay> DEMO_HOLIDAYS = Set.of(
-			MonthDay.of(1, 1), MonthDay.of(3, 16), MonthDay.of(4, 20), MonthDay.of(5, 18), MonthDay.of(6, 21),
-			MonthDay.of(6, 22), MonthDay.of(6, 24), MonthDay.of(7, 1), MonthDay.of(7, 4), MonthDay.of(7, 9),
-			MonthDay.of(7, 13), MonthDay.of(11, 11), MonthDay.of(11, 12), MonthDay.of(12, 25), MonthDay.of(12, 26),
-			MonthDay.of(12, 28));
 
 	private TestDataFactory() {
 	}
@@ -65,19 +57,20 @@ public final class TestDataFactory {
 	}
 
 	/**
-	 * A working day for a leave request: a weekday that is not one of the demo site's holidays, inside the
-	 * current leave period (the calendar year on the demo site), so entitlements for this period cover it.
+	 * A working day for a leave request: a weekday that is not one of {@code holidays}, inside the current
+	 * leave period (the calendar year on the demo site), so entitlements for this period cover it.
 	 * The next such day after today, or the last one before today in the final days of the year.
+	 * Pass the holidays the site has now: anyone can add one to the shared demo site.
 	 */
-	public static LocalDate leaveDay() {
+	public static LocalDate leaveDay(Set<LocalDate> holidays) {
 		LocalDate today = LocalDate.now();
 		for (LocalDate day = today.plusDays(1); day.getYear() == today.getYear(); day = day.plusDays(1)) {
-			if (isWorkingDay(day)) {
+			if (isWorkingDay(day, holidays)) {
 				return day;
 			}
 		}
 		for (LocalDate day = today.minusDays(1); day.getYear() == today.getYear(); day = day.minusDays(1)) {
-			if (isWorkingDay(day)) {
+			if (isWorkingDay(day, holidays)) {
 				return day;
 			}
 		}
@@ -94,9 +87,15 @@ public final class TestDataFactory {
 		return saturday.getYear() == today.getYear() ? saturday : today.with(TemporalAdjusters.previous(DayOfWeek.SATURDAY));
 	}
 
-	private static boolean isWorkingDay(LocalDate day) {
+	private static boolean isWorkingDay(LocalDate day, Set<LocalDate> holidays) {
 		DayOfWeek weekday = day.getDayOfWeek();
-		return weekday != DayOfWeek.SATURDAY && weekday != DayOfWeek.SUNDAY && !DEMO_HOLIDAYS.contains(MonthDay.from(day));
+		return weekday != DayOfWeek.SATURDAY && weekday != DayOfWeek.SUNDAY && !holidays.contains(day);
+	}
+
+	/** A candidate with a unique last name and email. */
+	public static Candidate newCandidate() {
+		String digits = uniqueDigits(8);
+		return new Candidate(pick(FIRST_NAMES), "Cand" + digits, "cand" + digits + "@example.com");
 	}
 
 	/** A string of digits, unique per call in practice: the clock plus random digits. Employee IDs allow 10 characters. */

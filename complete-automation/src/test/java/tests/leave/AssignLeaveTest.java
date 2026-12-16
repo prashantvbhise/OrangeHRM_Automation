@@ -9,7 +9,6 @@ import org.testng.annotations.Test;
 
 import data.LeaveRequest;
 import data.LeaveStatus;
-import data.TestDataFactory;
 import pages.leave.AssignLeavePage;
 import pages.leave.LeaveListPage;
 import pages.leave.LeaveMenu;
@@ -19,7 +18,7 @@ public class AssignLeaveTest extends LeaveTestBase {
 	@Test(groups = { "regression", "leave" }, description = "Leave an admin assigns needs no approval")
 	public void assignedLeaveIsApproved() {
 		EntitledEmployee employee = addEmployeeWithEntitlement("10");
-		LocalDate day = TestDataFactory.leaveDay();
+		LocalDate day = employee.leaveDay();
 
 		AssignLeavePage assign = new LeaveMenu().openAssignLeave();
 		assertEquals(assign.assign(employee.lastName(), LeaveRequest.oneDay(employee.leaveType(), day, "Assigned by admin")),
@@ -36,7 +35,7 @@ public class AssignLeaveTest extends LeaveTestBase {
 	@Test(groups = { "regression", "leave" }, description = "Leave that overlaps an employee's existing leave is refused")
 	public void overlappingLeaveIsRefused() {
 		EntitledEmployee employee = addEmployeeWithEntitlement("10");
-		LeaveRequest request = LeaveRequest.oneDay(employee.leaveType(), TestDataFactory.leaveDay(), "First request");
+		LeaveRequest request = LeaveRequest.oneDay(employee.leaveType(), employee.leaveDay(), "First request");
 
 		assertEquals(new LeaveMenu().openAssignLeave().assign(employee.lastName(), request), "Successfully Saved");
 

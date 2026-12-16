@@ -5,6 +5,7 @@ import org.openqa.selenium.By;
 import base.UiActions;
 import pages.leave.LeaveMenu;
 import pages.pim.EmployeeListPage;
+import pages.recruitment.RecruitmentMenu;
 import pages.time.TimeMenu;
 import utils.WaitUtils;
 import utils.XPathUtil;
@@ -34,5 +35,11 @@ public class SideMenu extends UiActions {
 	public TimeMenu openTime() {
 		open(MenuItem.TIME);
 		return new TimeMenu();
+	}
+
+	/** Opens the Recruitment module, where the top menu leads to its pages. */
+	public RecruitmentMenu openRecruitment() {
+		open(MenuItem.RECRUITMENT);
+		return new RecruitmentMenu();
 	}
 }

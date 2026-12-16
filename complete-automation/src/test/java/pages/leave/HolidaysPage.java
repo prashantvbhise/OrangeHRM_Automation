@@ -1,6 +1,8 @@
 package pages.leave;
 
 import java.time.LocalDate;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.openqa.selenium.By;
 
@@ -48,6 +50,13 @@ public class HolidaysPage extends LeaveBasePage {
 		String message = toast().waitForSuccess();
 		waitUntilLoaded();
 		return message;
+	}
+
+	/** The dates of the holidays listed (the current leave period's, unless the filter was changed). */
+	public Set<LocalDate> getHolidayDates() {
+		return table.getColumnValues(COL_DATE).stream()
+				.map(date -> LocalDate.parse(date, OxdDatePicker.format()))
+				.collect(Collectors.toSet());
 	}
 
 	public boolean isListed(String name) {

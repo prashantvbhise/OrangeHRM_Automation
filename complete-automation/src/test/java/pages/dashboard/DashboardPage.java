@@ -8,6 +8,7 @@ import pages.admin.SystemUsersPage;
 import pages.leave.LeaveListPage;
 import pages.leave.LeaveMenu;
 import pages.pim.EmployeeListPage;
+import pages.recruitment.RecruitmentMenu;
 import pages.time.TimeMenu;
 import utils.WaitUtils;
 import utils.XPathUtil;
@@ -51,5 +52,9 @@ public class DashboardPage extends BasePage {
 
 	public TimeMenu openTime() {
 		return sideMenu().openTime();
+	}
+
+	public RecruitmentMenu openRecruitment() {
+		return sideMenu().openRecruitment();
 	}
 }

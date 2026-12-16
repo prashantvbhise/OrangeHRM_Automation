@@ -1,11 +1,14 @@
 package tests.leave;
 
+import java.time.LocalDate;
+
 import components.SideMenu;
 import data.Employee;
 import data.TestDataFactory;
 import pages.leave.AddEntitlementPage;
 import pages.leave.ApplyLeavePage;
 import pages.leave.EmployeeEntitlementsPage;
+import pages.leave.LeaveMenu;
 import tests.pim.PimTestBase;
 
 /**
@@ -15,8 +18,11 @@ import tests.pim.PimTestBase;
  */
 public abstract class LeaveTestBase extends PimTestBase {
 
-	/** An employee who has days of {@code leaveType} in the current leave period. */
-	protected record EntitledEmployee(Employee employee, String leaveType) {
+	/**
+	 * An employee who has days of {@code leaveType} in the current leave period, and a working day
+	 * they can take it on.
+	 */
+	protected record EntitledEmployee(Employee employee, String leaveType, LocalDate leaveDay) {
 
 		public String lastName() {
 			return employee.getLastName();
@@ -27,11 +33,17 @@ public abstract class LeaveTestBase extends PimTestBase {
 	protected record EntitlementAdded(String leaveType, EmployeeEntitlementsPage entitlements) {
 	}
 
-	/** Signs in as admin, adds an employee with a login, and gives them {@code days} of the first leave type. */
+	/**
+	 * Signs in as admin, adds an employee with a login, gives them {@code days} of the first leave type,
+	 * and picks a working day for their leave, avoiding the holidays the site has now.
+	 */
 	protected EntitledEmployee addEmployeeWithEntitlement(String days) {
 		Employee employee = TestDataFactory.newEmployeeWithLogin();
 		addAsAdmin(employee);
-		return new EntitledEmployee(employee, addEntitlement(employee, days).leaveType());
+		String leaveType = addEntitlement(employee, days).leaveType();
+		// Read the holidays each time: anyone can add one to the shared demo site
+		LocalDate leaveDay = TestDataFactory.leaveDay(new LeaveMenu().openHolidays().getHolidayDates());
+		return new EntitledEmployee(employee, leaveType, leaveDay);
 	}
 
 	/** As the signed-in admin, gives an employee {@code days} of the first leave type in the list. */

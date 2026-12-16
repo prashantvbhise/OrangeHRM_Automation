@@ -10,7 +10,6 @@ import org.testng.annotations.Test;
 import components.OxdDatePicker;
 import data.LeaveRequest;
 import data.LeaveStatus;
-import data.TestDataFactory;
 import pages.leave.ApplyLeavePage;
 import pages.leave.LeaveListPage;
 import pages.leave.MyLeaveListPage;
@@ -24,7 +23,7 @@ public class LeaveRequestTest extends LeaveTestBase {
 	@Test(groups = { "regression", "leave", "e2e" }, description = "An employee's leave request waits for approval, and an admin approves it")
 	public void leaveRequestIsApproved() {
 		EntitledEmployee employee = addEmployeeWithEntitlement("10");
-		LocalDate day = TestDataFactory.leaveDay();
+		LocalDate day = employee.leaveDay();
 
 		ApplyLeavePage apply = signInAndOpenApply(employee.employee());
 		assertTrue(apply.getLeaveTypes().contains(employee.leaveType()),
@@ -54,7 +53,7 @@ public class LeaveRequestTest extends LeaveTestBase {
 	@Test(groups = { "regression", "leave", "e2e" }, description = "An admin rejects a leave request, and its day returns to the balance")
 	public void leaveRequestIsRejected() {
 		EntitledEmployee employee = addEmployeeWithEntitlement("10");
-		LocalDate day = TestDataFactory.leaveDay();
+		LocalDate day = employee.leaveDay();
 		assertEquals(signInAndOpenApply(employee.employee()).apply(LeaveRequest.oneDay(employee.leaveType(), day, "Short trip")), SAVED);
 
 		LeaveListPage leaveList = freshAdminSession().openLeave().searchForEmployee(employee.lastName());
@@ -70,7 +69,7 @@ public class LeaveRequestTest extends LeaveTestBase {
 	@Test(groups = { "regression", "leave", "e2e" }, description = "An employee cancels their own pending leave request")
 	public void pendingRequestCanBeCancelled() {
 		EntitledEmployee employee = addEmployeeWithEntitlement("10");
-		LocalDate day = TestDataFactory.leaveDay();
+		LocalDate day = employee.leaveDay();
 		ApplyLeavePage apply = signInAndOpenApply(employee.employee());
 		assertEquals(apply.apply(LeaveRequest.oneDay(employee.leaveType(), day, "Plans changed")), SAVED);
 

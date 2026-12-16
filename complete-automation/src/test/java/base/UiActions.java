@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.Platform;
 import org.openqa.selenium.StaleElementReferenceException;
@@ -29,7 +30,7 @@ public abstract class UiActions {
 				.ignoring(ElementClickInterceptedException.class)
 				.ignoring(StaleElementReferenceException.class)
 				.until(d -> {
-					WaitUtils.waitForClickable(element).click();
+					clickOrCentre(WaitUtils.waitForClickable(element));
 					return true;
 				});
 	}
@@ -40,9 +41,23 @@ public abstract class UiActions {
 				.ignoring(ElementClickInterceptedException.class)
 				.ignoring(StaleElementReferenceException.class)
 				.until(d -> {
-					WaitUtils.waitForClickable(locator).click();
+					clickOrCentre(WaitUtils.waitForClickable(locator));
 					return true;
 				});
+	}
+
+	/**
+	 * Clicks; if something covers the element, scrolls it to the middle of the window and rethrows, so the
+	 * caller's wait clicks again. Selenium scrolls an element only just into view, where in a small window
+	 * OrangeHRM's sticky top menu can cover it.
+	 */
+	private void clickOrCentre(WebElement element) {
+		try {
+			element.click();
+		} catch (ElementClickInterceptedException e) {
+			((JavascriptExecutor) driver()).executeScript("arguments[0].scrollIntoView({block: 'center'});", element);
+			throw e;
+		}
 	}
 
 	/** Replaces the field's text. WebElement.clear() doesn't reliably update OrangeHRM's Vue inputs, so select-all and delete instead. */
