@@ -111,6 +111,12 @@ public class OxdTable extends UiActions {
 		click(By.xpath("(" + rowsXpath + ")[" + (row + 1) + "]//button[.//i[contains(@class,'" + iconClass + "')]]"));
 	}
 
+	/** Clicks a labelled button in a row, e.g. "Approve" in the Leave List. */
+	public void clickRowButton(int row, String buttonText) {
+		waitForTable();
+		click(By.xpath("(" + rowsXpath + ")[" + (row + 1) + "]//button[normalize-space()=" + XPathUtil.literal(buttonText) + "]"));
+	}
+
 	private void waitForTable() {
 		WaitUtils.waitForLoadersToDisappear();
 		WaitUtils.waitForVisible(headers);

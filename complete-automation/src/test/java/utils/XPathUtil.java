@@ -35,6 +35,11 @@ public final class XPathUtil {
 		return By.xpath(formGroupByLabel(label) + "//textarea");
 	}
 
+	/** A radio button's label in the group labelled {@code groupLabel}, e.g. radioOption("Repeats Annually", "No"). */
+	public static By radioOption(String groupLabel, String option) {
+		return By.xpath(formGroupByLabel(groupLabel) + "//div[contains(@class,'oxd-radio-wrapper')]//label[normalize-space()=" + literal(option) + "]");
+	}
+
 	/** The h6 heading that reads exactly {@code heading}, e.g. a form title such as "Add Dependent". */
 	public static By heading(String heading) {
 		return By.xpath("//h6[normalize-space()=" + literal(heading) + "]");

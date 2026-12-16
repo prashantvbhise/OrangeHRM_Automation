@@ -2,65 +2,40 @@ package pages.leave;
 
 import java.time.LocalDate;
 
-import org.openqa.selenium.By;
-
-import base.BasePage;
 import components.OxdAutocomplete;
-import components.OxdDatePicker;
 import components.OxdDropdown;
-import components.OxdTable;
-import utils.WaitUtils;
 
 /**
- * Leave > Leave List (/leave/viewLeaveList), where the Leave menu item lands for an Admin.
- * The filter fields are found through their labels, because the inputs have no unique attributes.
+ * Leave > Leave List (/leave/viewLeaveList), where the Leave menu item lands for an admin.
+ * By default it lists requests that are pending approval, in the current leave period.
  */
-public class LeaveListPage extends BasePage {
+public class LeaveListPage extends LeaveRequestListPage {
 
-	private static final By TITLE = By.xpath("//h5[normalize-space()='Leave List']");
-	private static final By SEARCH = By.xpath("//button[@type='submit' and normalize-space()='Search']");
-	private static final By RESET = By.xpath("//button[@type='reset' and normalize-space()='Reset']");
-
-	private final OxdDatePicker fromDate = new OxdDatePicker("From Date");
-	private final OxdDatePicker toDate = new OxdDatePicker("To Date");
-	// Multi-select and required: each call adds one status chip
-	private final OxdDropdown leaveStatus = new OxdDropdown("Show Leave with Status");
-	private final OxdDropdown leaveType = new OxdDropdown("Leave Type");
 	private final OxdAutocomplete employeeName = new OxdAutocomplete("Employee Name");
 	private final OxdDropdown subUnit = new OxdDropdown("Sub Unit");
-	private final OxdTable results = new OxdTable();
 
 	public LeaveListPage waitUntilLoaded() {
-		WaitUtils.waitForUrlToContain("/leave/viewLeaveList");
-		WaitUtils.waitForVisible(TITLE);
-		WaitUtils.waitForLoadersToDisappear();
+		waitForList("/leave/viewLeaveList", "Leave List");
 		return this;
 	}
 
 	public LeaveListPage setDateRange(LocalDate from, LocalDate to) {
-		fromDate.setDate(from);
-		toDate.setDate(to);
+		setDates(from, to);
 		return this;
 	}
 
-	public String getFromDate() {
-		return fromDate.getValue();
-	}
-
-	public String getToDate() {
-		return toDate.getValue();
-	}
-
+	/** Adds a status to "Show Leave with Status", e.g. LeaveStatus.SCHEDULED. Pending Approval is there by default. */
 	public LeaveListPage addLeaveStatus(String status) {
-		leaveStatus.select(status);
+		addStatus(status);
 		return this;
 	}
 
 	public LeaveListPage selectLeaveType(String type) {
-		leaveType.select(type);
+		chooseLeaveType(type);
 		return this;
 	}
 
+	/** Types part of an employee's name and picks the first suggestion. Returns the suggestion's text. */
 	public String selectFirstEmployeeMatching(String partialName) {
 		return employeeName.selectFirstMatch(partialName);
 	}
@@ -71,18 +46,28 @@ public class LeaveListPage extends BasePage {
 	}
 
 	public LeaveListPage search() {
-		click(SEARCH);
-		WaitUtils.waitForLoadersToDisappear();
+		clickSearch();
 		return this;
 	}
 
 	public LeaveListPage reset() {
-		click(RESET);
-		WaitUtils.waitForLoadersToDisappear();
+		clickReset();
 		return this;
 	}
 
-	public int getRecordCount() {
-		return results.getRecordCount();
+	/** Shows only the leave of the employee whose name contains {@code uniqueName}, e.g. a unique last name. */
+	public LeaveListPage searchForEmployee(String uniqueName) {
+		selectFirstEmployeeMatching(uniqueName);
+		return search();
+	}
+
+	/** Approves the request in a row and returns the confirmation message. */
+	public String approve(int row) {
+		return clickRowButton(row, "Approve");
+	}
+
+	/** Rejects the request in a row and returns the confirmation message. */
+	public String reject(int row) {
+		return clickRowButton(row, "Reject");
 	}
 }

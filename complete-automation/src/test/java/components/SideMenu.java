@@ -3,6 +3,7 @@ package components;
 import org.openqa.selenium.By;
 
 import base.UiActions;
+import pages.leave.LeaveMenu;
 import pages.pim.EmployeeListPage;
 import utils.WaitUtils;
 import utils.XPathUtil;
@@ -20,5 +21,11 @@ public class SideMenu extends UiActions {
 	public EmployeeListPage openPim() {
 		open(MenuItem.PIM);
 		return new EmployeeListPage().waitUntilLoaded();
+	}
+
+	/** Opens the Leave module, where the top menu leads to its pages. */
+	public LeaveMenu openLeave() {
+		open(MenuItem.LEAVE);
+		return new LeaveMenu();
 	}
 }

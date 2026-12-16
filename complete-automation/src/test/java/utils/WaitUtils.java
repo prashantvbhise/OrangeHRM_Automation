@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.StaleElementReferenceException;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -60,6 +61,21 @@ public final class WaitUtils {
 	/** Waits until no OrangeHRM loading spinner is showing. Returns at once if there is none. */
 	public static void waitForLoadersToDisappear() {
 		getWait().until(driver -> driver.findElements(LOADERS).stream().noneMatch(WaitUtils::isDisplayedSafely));
+	}
+
+	/**
+	 * After an action that reloads data, such as Search: waits for the loader to appear, then to go away.
+	 * Waiting only for "no loader" can return before the loader has even appeared, and then the old
+	 * results are read. If no loader appears within 2 seconds, the data is taken to have loaded already.
+	 */
+	public static void waitForReload() {
+		try {
+			new WebDriverWait(DriverFactory.getDriver(), Duration.ofSeconds(2), Duration.ofMillis(50))
+					.until(driver -> driver.findElements(LOADERS).stream().anyMatch(WaitUtils::isDisplayedSafely));
+		} catch (TimeoutException e) {
+			// Loaded too fast to see the loader, or nothing to load
+		}
+		waitForLoadersToDisappear();
 	}
 
 	private static boolean isDisplayedSafely(WebElement element) {

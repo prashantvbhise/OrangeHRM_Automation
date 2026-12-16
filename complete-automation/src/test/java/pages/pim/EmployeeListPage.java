@@ -72,7 +72,7 @@ public class EmployeeListPage extends BasePage {
 
 	public EmployeeListPage search() {
 		click(SEARCH);
-		WaitUtils.waitForLoadersToDisappear();
+		WaitUtils.waitForReload();
 		return this;
 	}
 

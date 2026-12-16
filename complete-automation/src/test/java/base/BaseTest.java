@@ -59,13 +59,18 @@ public abstract class BaseTest {
 		return new LoginPage().waitUntilLoaded();
 	}
 
-	/** Signs out whoever is signed in and signs in as the admin from the config. For clean-up steps. */
+	/** Signs out whoever is signed in and signs in as the admin from the config. Also for clean-up steps. */
 	protected DashboardPage freshAdminSession() {
+		return switchUser(ConfigReader.get("admin.username"), ConfigReader.get("admin.password"));
+	}
+
+	/** Signs out whoever is signed in, signs in as another user and opens their dashboard. */
+	protected DashboardPage switchUser(String username, String password) {
 		// Use the server's logout, not deleting cookies: an open page that loses its session redirects
 		// itself to the login page, which can reload it while the credentials are being typed
 		DriverFactory.getDriver().get(appUrl("/auth/logout"));
 		WaitUtils.waitForUrlToContain("/auth/login");
-		loginPage().attemptLogin(ConfigReader.get("admin.username"), ConfigReader.get("admin.password"));
+		loginPage().attemptLogin(username, password);
 		// After logging back in, OrangeHRM may return to the page that was open before, not the dashboard
 		WaitUtils.waitForUrlToNotContain("/auth/login");
 		DriverFactory.getDriver().get(appUrl("/dashboard/index"));
