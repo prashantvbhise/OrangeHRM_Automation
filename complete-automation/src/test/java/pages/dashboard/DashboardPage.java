@@ -8,6 +8,7 @@ import pages.admin.SystemUsersPage;
 import pages.claim.ClaimMenu;
 import pages.leave.LeaveListPage;
 import pages.leave.LeaveMenu;
+import pages.performance.PerformanceMenu;
 import pages.pim.EmployeeListPage;
 import pages.pim.PersonalDetailsPage;
 import pages.recruitment.RecruitmentMenu;
@@ -34,8 +35,7 @@ public class DashboardPage extends BasePage {
 	}
 
 	public SystemUsersPage openAdmin() {
-		sideMenu().open(MenuItem.ADMIN);
-		return new SystemUsersPage().waitUntilLoaded();
+		return sideMenu().openAdmin();
 	}
 
 	public EmployeeListPage openPim() {
@@ -62,6 +62,10 @@ public class DashboardPage extends BasePage {
 
 	public ClaimMenu openClaim() {
 		return sideMenu().openClaim();
+	}
+
+	public PerformanceMenu openPerformance() {
+		return sideMenu().openPerformance();
 	}
 
 	/** Opens the signed-in user's own record, at Personal Details. */

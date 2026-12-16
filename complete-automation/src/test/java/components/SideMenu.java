@@ -3,8 +3,10 @@ package components;
 import org.openqa.selenium.By;
 
 import base.UiActions;
+import pages.admin.SystemUsersPage;
 import pages.claim.ClaimMenu;
 import pages.leave.LeaveMenu;
+import pages.performance.PerformanceMenu;
 import pages.pim.EmployeeListPage;
 import pages.recruitment.RecruitmentMenu;
 import pages.time.TimeMenu;
@@ -19,6 +21,11 @@ public class SideMenu extends UiActions {
 		click(By.xpath("//a[contains(@class,'oxd-main-menu-item')][.//span[normalize-space()=" + XPathUtil.literal(item.label()) + "]]"));
 		WaitUtils.waitForUrlToContain(item.urlFragment());
 		WaitUtils.waitForLoadersToDisappear();
+	}
+
+	public SystemUsersPage openAdmin() {
+		open(MenuItem.ADMIN);
+		return new SystemUsersPage().waitUntilLoaded();
 	}
 
 	public EmployeeListPage openPim() {
@@ -48,5 +55,11 @@ public class SideMenu extends UiActions {
 	public ClaimMenu openClaim() {
 		open(MenuItem.CLAIM);
 		return new ClaimMenu();
+	}
+
+	/** Opens the Performance module, where the top menu leads to its pages. */
+	public PerformanceMenu openPerformance() {
+		open(MenuItem.PERFORMANCE);
+		return new PerformanceMenu();
 	}
 }
