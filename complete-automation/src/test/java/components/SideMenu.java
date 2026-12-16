@@ -5,6 +5,7 @@ import org.openqa.selenium.By;
 import base.UiActions;
 import pages.admin.SystemUsersPage;
 import pages.claim.ClaimMenu;
+import pages.directory.DirectoryPage;
 import pages.leave.LeaveMenu;
 import pages.performance.PerformanceMenu;
 import pages.pim.EmployeeListPage;
@@ -61,5 +62,10 @@ public class SideMenu extends UiActions {
 	public PerformanceMenu openPerformance() {
 		open(MenuItem.PERFORMANCE);
 		return new PerformanceMenu();
+	}
+
+	public DirectoryPage openDirectory() {
+		open(MenuItem.DIRECTORY);
+		return new DirectoryPage().waitUntilLoaded();
 	}
 }

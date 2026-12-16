@@ -6,6 +6,7 @@ import base.BasePage;
 import components.MenuItem;
 import pages.admin.SystemUsersPage;
 import pages.claim.ClaimMenu;
+import pages.directory.DirectoryPage;
 import pages.leave.LeaveListPage;
 import pages.leave.LeaveMenu;
 import pages.performance.PerformanceMenu;
@@ -66,6 +67,10 @@ public class DashboardPage extends BasePage {
 
 	public PerformanceMenu openPerformance() {
 		return sideMenu().openPerformance();
+	}
+
+	public DirectoryPage openDirectory() {
+		return sideMenu().openDirectory();
 	}
 
 	/** Opens the signed-in user's own record, at Personal Details. */

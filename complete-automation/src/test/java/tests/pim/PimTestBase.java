@@ -1,10 +1,13 @@
 package tests.pim;
 
 import base.BaseTest;
+import components.SideMenu;
 import data.Employee;
+import pages.admin.JobTitlesPage;
 import pages.pim.PersonalDetailsPage;
+import utils.TestDataUtil;
 
-/** Shared set-up for PIM tests: create employees that are deleted again after the test. */
+/** Shared set-up for tests that need employees, and job titles for them, which are deleted again after the test. */
 public abstract class PimTestBase extends BaseTest {
 
 	/** Signs in as admin, adds the employee, and arranges for them to be deleted after the test. */
@@ -17,6 +20,19 @@ public abstract class PimTestBase extends BaseTest {
 	protected PersonalDetailsPage addAnother(Employee employee) {
 		deleteAfterTest(employee);
 		return new PersonalDetailsPage().sideMenu().openPim().clickAdd().fill(employee).save();
+	}
+
+	/** Adds a job title, deleted after the test, and returns its name. Needs an admin signed in; ends on Job Titles. */
+	protected String addJobTitle() {
+		String jobTitle = TestDataUtil.uniqueName("JobTitle");
+		cleanUpAfterTest("delete job title " + jobTitle, () -> {
+			JobTitlesPage jobTitles = freshAdminSession().openAdmin().openJobTitles();
+			if (jobTitles.isListed(jobTitle)) {
+				jobTitles.deleteJobTitle(jobTitle);
+			}
+		});
+		new SideMenu().openAdmin().openJobTitles().addJobTitle(jobTitle, "Created by automated test");
+		return jobTitle;
 	}
 
 	private void deleteAfterTest(Employee employee) {

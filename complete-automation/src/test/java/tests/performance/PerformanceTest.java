@@ -12,7 +12,6 @@ import components.OxdDatePicker;
 import components.SideMenu;
 import data.Employee;
 import data.TestDataFactory;
-import pages.admin.JobTitlesPage;
 import pages.performance.KpisPage;
 import pages.performance.MyReviewsPage;
 import pages.performance.PerformanceMenu;
@@ -38,7 +37,7 @@ public class PerformanceTest extends PimTestBase {
 		String jobTitle = addJobTitle();
 		String kpi = TestDataUtil.uniqueName("KPI");
 
-		KpisPage kpis = performanceMenu().openKpis();
+		KpisPage kpis = new SideMenu().openPerformance().openKpis();
 		assertEquals(kpis.add(kpi, jobTitle, 1, 5), "Successfully Saved");
 
 		kpis.filterByJobTitle(jobTitle);
@@ -58,7 +57,7 @@ public class PerformanceTest extends PimTestBase {
 		addAsAdmin(supervisor);
 		String jobTitle = addJobTitle();
 		String kpi = TestDataUtil.uniqueName("KPI");
-		performanceMenu().openKpis().add(kpi, jobTitle, 1, 5);
+		new SideMenu().openPerformance().openKpis().add(kpi, jobTitle, 1, 5);
 
 		// The review is of the employee's job title's KPIs, by one of their supervisors
 		JobDetailsPage job = addAnother(employee).openJob();
@@ -113,20 +112,6 @@ public class PerformanceTest extends PimTestBase {
 
 		assertTrue(switchUser(employee.getUsername(), employee.getPassword()).openPerformance().openMyTrackers().isListed(tracker),
 				tracker + " should be in the employee's My Trackers");
-	}
-
-	/** Adds a job title, deleted after the test, and ends on Performance. Needs an admin signed in. */
-	private String addJobTitle() {
-		String jobTitle = TestDataUtil.uniqueName("JobTitle");
-		cleanUpAfterTest("delete job title " + jobTitle, () -> {
-			JobTitlesPage jobTitles = freshAdminSession().openAdmin().openJobTitles();
-			if (jobTitles.isListed(jobTitle)) {
-				jobTitles.deleteJobTitle(jobTitle);
-			}
-		});
-		new SideMenu().openAdmin().openJobTitles().addJobTitle(jobTitle, "Created by automated test");
-		new SideMenu().openPerformance();
-		return jobTitle;
 	}
 
 	private PerformanceMenu performanceMenu() {

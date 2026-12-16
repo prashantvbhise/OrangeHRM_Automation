@@ -1,6 +1,7 @@
 package pages.pim;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.TimeoutException;
@@ -51,6 +52,11 @@ public class JobDetailsPage extends EmployeeRecordPage {
 	 */
 	public String selectFirstOption(String field) {
 		return new OxdDropdown(field).selectFirstOption();
+	}
+
+	/** The real options of a drop-down, such as LOCATION, without the "-- Select --" placeholder. */
+	public List<String> getOptions(String field) {
+		return new OxdDropdown(field).getOptions().stream().filter(o -> !o.equals("-- Select --")).toList();
 	}
 
 	public String getSelected(String field) {
