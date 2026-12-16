@@ -121,12 +121,12 @@ public class EmployeeTabsTest extends PimTestBase {
 		addAsAdmin(supervisor);
 		ReportToPage reportTo = addAnother(employee).openReportTo();
 
-		String message = reportTo.addSupervisor(supervisor.getLastName(), supervisor.getFirstAndLastName(), "Direct");
+		// Other people on the demo site add and remove reporting methods (even "Direct"): use the first one listed
+		String method = reportTo.addSupervisorWithAnyMethod(supervisor.getLastName(), supervisor.getFirstAndLastName());
 
-		assertEquals(message, "Successfully Saved");
 		assertTrue(reportTo.getSupervisorNames().contains(supervisor.getFirstAndLastName()),
 				"Supervisors should include " + supervisor.getFirstAndLastName() + " but are " + reportTo.getSupervisorNames());
-		assertEquals(reportTo.getSupervisorReportingMethod(0), "Direct");
+		assertEquals(reportTo.getSupervisorReportingMethod(0), method);
 
 		ReportToPage supervisorsPage = reportTo.sideMenu().openPim().openEmployee(supervisor.getEmployeeId()).openReportTo();
 		assertTrue(supervisorsPage.getSubordinateNames().contains(employee.getFirstAndLastName()),

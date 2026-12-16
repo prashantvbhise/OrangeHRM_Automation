@@ -80,6 +80,13 @@ public class OxdDropdown extends UiActions {
 	/** All option texts, including the "-- Select --" placeholder. */
 	public List<String> getOptions() {
 		open();
+		// Options can arrive after the list opens, showing "No Records Found" until then: give them a moment
+		try {
+			new WebDriverWait(driver(), Duration.ofSeconds(5)).ignoring(StaleElementReferenceException.class)
+					.until(d -> texts(OPTIONS).stream().anyMatch(o -> !o.isEmpty() && !o.equals(PLACEHOLDER) && !o.equals(NO_RECORDS)));
+		} catch (TimeoutException e) {
+			// The list really has no options
+		}
 		List<String> options = texts(OPTIONS);
 		driver().switchTo().activeElement().sendKeys(Keys.ESCAPE);
 		WaitUtils.waitForInvisible(LISTBOX);

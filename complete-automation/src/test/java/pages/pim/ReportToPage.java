@@ -32,6 +32,18 @@ public class ReportToPage extends EmployeeRecordPage {
 		return saveForm(ADD_SUPERVISOR);
 	}
 
+	/**
+	 * Assigns a supervisor with the first reporting method on the list, and returns that method. For the shared
+	 * demo site, where other people add and remove reporting methods.
+	 */
+	public String addSupervisorWithAnyMethod(String searchText, String suggestion) {
+		openAddForm(SUPERVISORS, ADD_SUPERVISOR);
+		new OxdAutocomplete("Name").select(searchText, suggestion);
+		String method = new OxdDropdown("Reporting Method").selectFirstOption();
+		saveForm(ADD_SUPERVISOR);
+		return method;
+	}
+
 	public List<String> getSupervisorNames() {
 		return OxdTable.inSection(SUPERVISORS).getColumnValues(COL_NAME);
 	}

@@ -3,6 +3,7 @@ package components;
 import org.openqa.selenium.By;
 
 import base.UiActions;
+import pages.claim.ClaimMenu;
 import pages.leave.LeaveMenu;
 import pages.pim.EmployeeListPage;
 import pages.recruitment.RecruitmentMenu;
@@ -41,5 +42,11 @@ public class SideMenu extends UiActions {
 	public RecruitmentMenu openRecruitment() {
 		open(MenuItem.RECRUITMENT);
 		return new RecruitmentMenu();
+	}
+
+	/** Opens the Claim module, where the top menu leads to its pages. */
+	public ClaimMenu openClaim() {
+		open(MenuItem.CLAIM);
+		return new ClaimMenu();
 	}
 }

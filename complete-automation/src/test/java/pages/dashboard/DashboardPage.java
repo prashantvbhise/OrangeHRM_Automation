@@ -5,6 +5,7 @@ import org.openqa.selenium.By;
 import base.BasePage;
 import components.MenuItem;
 import pages.admin.SystemUsersPage;
+import pages.claim.ClaimMenu;
 import pages.leave.LeaveListPage;
 import pages.leave.LeaveMenu;
 import pages.pim.EmployeeListPage;
@@ -57,6 +58,10 @@ public class DashboardPage extends BasePage {
 
 	public RecruitmentMenu openRecruitment() {
 		return sideMenu().openRecruitment();
+	}
+
+	public ClaimMenu openClaim() {
+		return sideMenu().openClaim();
 	}
 
 	/** Opens the signed-in user's own record, at Personal Details. */
