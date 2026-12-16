@@ -1,0 +1,39 @@
+package pages.dashboard;
+
+import org.openqa.selenium.By;
+
+import base.BasePage;
+import components.MenuItem;
+import pages.admin.SystemUsersPage;
+import pages.leave.LeaveListPage;
+import utils.WaitUtils;
+import utils.XPathUtil;
+
+public class DashboardPage extends BasePage {
+
+	private static final By QUICK_LAUNCH_WIDGET = By.cssSelector("div.orangehrm-quick-launch");
+
+	// The dashboard's widgets load slowly on the demo site, so wait for Quick Launch, not just the URL
+	public DashboardPage waitUntilLoaded() {
+		WaitUtils.waitForUrlToContain(MenuItem.DASHBOARD.urlFragment());
+		WaitUtils.waitForVisible(QUICK_LAUNCH_WIDGET);
+		return this;
+	}
+
+	/** Clicks a Quick Launch button and returns the URL of the page it opened. */
+	public String openQuickLaunch(QuickLaunch link) {
+		click(By.xpath("//button[@title=" + XPathUtil.literal(link.title()) + "]"));
+		WaitUtils.waitForUrlToNotContain(MenuItem.DASHBOARD.urlFragment());
+		return getCurrentUrl();
+	}
+
+	public SystemUsersPage openAdmin() {
+		sideMenu().open(MenuItem.ADMIN);
+		return new SystemUsersPage().waitUntilLoaded();
+	}
+
+	public LeaveListPage openLeave() {
+		sideMenu().open(MenuItem.LEAVE);
+		return new LeaveListPage().waitUntilLoaded();
+	}
+}

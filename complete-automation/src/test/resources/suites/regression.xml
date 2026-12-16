@@ -1,0 +1,16 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Every test. Run with: mvn test   (or mvn test -Dsuite=regression)
+     Listeners (Extent report, retries) are registered in META-INF/services/org.testng.ITestNGListener,
+     so they also apply when a single class is run from the IDE: don't list them here as well. -->
+<suite name="OrangeHRM Regression" parallel="methods" thread-count="3">
+    <test name="All modules">
+        <groups>
+            <run>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <packages>
+            <package name="tests.*"/>
+        </packages>
+    </test>
+</suite>
