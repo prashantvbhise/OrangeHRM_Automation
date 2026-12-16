@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -23,14 +24,24 @@ public class OxdDropdown extends UiActions {
 	private static final By LISTBOX = By.cssSelector("div[role='listbox']");
 	private static final By OPTIONS = By.cssSelector("div[role='listbox'] div[role='option']");
 	private static final String PLACEHOLDER = "-- Select --";
+	// Shown as the only "option" while options are loading, or when there are none
+	private static final String NO_RECORDS = "No Records Found";
 
 	private final String label;
 	private final By trigger;
 	private final By selectedText;
 
 	public OxdDropdown(String label) {
-		this.label = label;
-		String group = XPathUtil.formGroupByLabel(label);
+		this(label, XPathUtil.formGroupByLabel(label));
+	}
+
+	/** A drop-down without a usable label, e.g. in a table row. {@code name} is only for messages. */
+	public static OxdDropdown inside(String containerXpath, String name) {
+		return new OxdDropdown(name, containerXpath);
+	}
+
+	private OxdDropdown(String name, String group) {
+		this.label = name;
 		this.trigger = By.xpath(group + "//div[contains(@class,'oxd-select-text')]");
 		this.selectedText = By.xpath(group + "//div[contains(@class,'oxd-select-text-input')]");
 	}
@@ -48,8 +59,14 @@ public class OxdDropdown extends UiActions {
 	 */
 	public String selectFirstOption() {
 		open();
-		String first = texts(OPTIONS).stream().filter(o -> !o.isEmpty() && !o.equals(PLACEHOLDER)).findFirst()
-				.orElseThrow(() -> new IllegalStateException(this + " has no options to choose from"));
+		// Options can arrive after the list opens, e.g. a project's activities once the project is chosen
+		String first;
+		try {
+			first = WaitUtils.getWait().ignoring(StaleElementReferenceException.class)
+					.until(d -> texts(OPTIONS).stream().filter(o -> !o.isEmpty() && !o.equals(PLACEHOLDER) && !o.equals(NO_RECORDS)).findFirst().orElse(null));
+		} catch (TimeoutException e) {
+			throw new IllegalStateException(this + " has no options to choose from", e);
+		}
 		click(By.xpath("//div[@role='listbox']//div[@role='option'][normalize-space()=" + XPathUtil.literal(first) + "]"));
 		WaitUtils.waitForInvisible(LISTBOX);
 		return first;

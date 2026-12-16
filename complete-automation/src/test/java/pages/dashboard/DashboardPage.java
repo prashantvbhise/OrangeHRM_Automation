@@ -8,6 +8,7 @@ import pages.admin.SystemUsersPage;
 import pages.leave.LeaveListPage;
 import pages.leave.LeaveMenu;
 import pages.pim.EmployeeListPage;
+import pages.time.TimeMenu;
 import utils.WaitUtils;
 import utils.XPathUtil;
 
@@ -46,5 +47,9 @@ public class DashboardPage extends BasePage {
 	/** Opens the Leave module for any user; an ESS user does not land on Leave List. */
 	public LeaveMenu openLeaveMenu() {
 		return sideMenu().openLeave();
+	}
+
+	public TimeMenu openTime() {
+		return sideMenu().openTime();
 	}
 }

@@ -24,8 +24,17 @@ public class OxdAutocomplete extends UiActions {
 	private final By input;
 
 	public OxdAutocomplete(String label) {
-		this.label = label;
-		this.input = By.xpath(XPathUtil.formGroupByLabel(label) + "//input");
+		this(label, XPathUtil.formGroupByLabel(label));
+	}
+
+	private OxdAutocomplete(String name, String containerXpath) {
+		this.label = name;
+		this.input = By.xpath(containerXpath + "//input");
+	}
+
+	/** An autocomplete without a usable label, e.g. in a table row. {@code name} is only for messages. */
+	public static OxdAutocomplete inside(String containerXpath, String name) {
+		return new OxdAutocomplete(name, containerXpath);
 	}
 
 	/** Types {@code partialText} and picks the first suggestion. Returns the suggestion's text. */

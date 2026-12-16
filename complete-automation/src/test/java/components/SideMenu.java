@@ -5,6 +5,7 @@ import org.openqa.selenium.By;
 import base.UiActions;
 import pages.leave.LeaveMenu;
 import pages.pim.EmployeeListPage;
+import pages.time.TimeMenu;
 import utils.WaitUtils;
 import utils.XPathUtil;
 
@@ -27,5 +28,11 @@ public class SideMenu extends UiActions {
 	public LeaveMenu openLeave() {
 		open(MenuItem.LEAVE);
 		return new LeaveMenu();
+	}
+
+	/** Opens the Time module, where the top menu leads to its pages. */
+	public TimeMenu openTime() {
+		open(MenuItem.TIME);
+		return new TimeMenu();
 	}
 }
