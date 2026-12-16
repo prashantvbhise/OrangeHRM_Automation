@@ -3,6 +3,7 @@ package components;
 import org.openqa.selenium.By;
 
 import base.UiActions;
+import pages.pim.EmployeeListPage;
 import utils.WaitUtils;
 import utils.XPathUtil;
 
@@ -14,5 +15,10 @@ public class SideMenu extends UiActions {
 		click(By.xpath("//a[contains(@class,'oxd-main-menu-item')][.//span[normalize-space()=" + XPathUtil.literal(item.label()) + "]]"));
 		WaitUtils.waitForUrlToContain(item.urlFragment());
 		WaitUtils.waitForLoadersToDisappear();
+	}
+
+	public EmployeeListPage openPim() {
+		open(MenuItem.PIM);
+		return new EmployeeListPage().waitUntilLoaded();
 	}
 }

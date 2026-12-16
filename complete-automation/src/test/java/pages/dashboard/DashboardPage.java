@@ -6,6 +6,7 @@ import base.BasePage;
 import components.MenuItem;
 import pages.admin.SystemUsersPage;
 import pages.leave.LeaveListPage;
+import pages.pim.EmployeeListPage;
 import utils.WaitUtils;
 import utils.XPathUtil;
 
@@ -30,6 +31,10 @@ public class DashboardPage extends BasePage {
 	public SystemUsersPage openAdmin() {
 		sideMenu().open(MenuItem.ADMIN);
 		return new SystemUsersPage().waitUntilLoaded();
+	}
+
+	public EmployeeListPage openPim() {
+		return sideMenu().openPim();
 	}
 
 	public LeaveListPage openLeave() {

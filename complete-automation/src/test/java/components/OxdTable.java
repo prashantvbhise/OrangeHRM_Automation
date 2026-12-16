@@ -61,6 +61,11 @@ public class OxdTable extends UiActions {
 		return values.indexOf(value);
 	}
 
+	/** Clicks a row, which opens the record on list pages such as PIM's Employee List. */
+	public void clickRow(int row) {
+		click(rows().get(row));
+	}
+
 	/** Clicks an action button in a row, by its icon class, e.g. OxdTable.DELETE_ICON. */
 	public void clickRowAction(int row, String iconClass) {
 		WebElement button = rows().get(row).findElement(By.xpath(".//button[.//i[contains(@class,'" + iconClass + "')]]"));
