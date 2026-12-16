@@ -63,9 +63,18 @@ public abstract class BaseTest {
 	protected DashboardPage freshAdminSession() {
 		// Use the server's logout, not deleting cookies: an open page that loses its session redirects
 		// itself to the login page, which can reload it while the credentials are being typed
-		DriverFactory.getDriver().get(ConfigReader.get("base.url").replace("/auth/login", "/auth/logout"));
+		DriverFactory.getDriver().get(appUrl("/auth/logout"));
 		WaitUtils.waitForUrlToContain("/auth/login");
-		return loginPage().loginAsAdmin();
+		loginPage().attemptLogin(ConfigReader.get("admin.username"), ConfigReader.get("admin.password"));
+		// After logging back in, OrangeHRM may return to the page that was open before, not the dashboard
+		WaitUtils.waitForUrlToNotContain("/auth/login");
+		DriverFactory.getDriver().get(appUrl("/dashboard/index"));
+		return new DashboardPage().waitUntilLoaded();
+	}
+
+	/** A page of the application, e.g. appUrl("/dashboard/index"), based on base.url. */
+	private static String appUrl(String path) {
+		return ConfigReader.get("base.url").replace("/auth/login", path);
 	}
 
 	private static void openLoginPage() {

@@ -20,6 +20,10 @@ public class EmployeeListPage extends BasePage {
 	public static final String COL_JOB_TITLE = "Job Title";
 	public static final String COL_EMPLOYMENT_STATUS = "Employment Status";
 
+	public static final String INCLUDE_CURRENT_ONLY = "Current Employees Only";
+	public static final String INCLUDE_CURRENT_AND_PAST = "Current and Past Employees";
+	public static final String INCLUDE_PAST_ONLY = "Past Employees Only";
+
 	private static final String URL = "/pim/viewEmployeeList";
 	private static final By TITLE = By.xpath("//h5[normalize-space()='Employee Information']");
 	// Free-text search: the list matches what is typed, so no suggestion has to be picked
@@ -60,7 +64,7 @@ public class EmployeeListPage extends BasePage {
 		return this;
 	}
 
-	/** "Current Employees Only", "Current and Past Employees" or "Past Employees Only". */
+	/** One of the INCLUDE_ constants: whether to list current employees, past ones, or both. */
 	public EmployeeListPage selectInclude(String option) {
 		include.select(option);
 		return this;
@@ -111,12 +115,21 @@ public class EmployeeListPage extends BasePage {
 		return message;
 	}
 
-	/** Deletes the employee if they exist. For clean-up, where the test may have deleted them already. */
+	/**
+	 * Deletes the employee if they exist, including past (terminated) employees, which the list hides
+	 * by default. For clean-up, where the test may have deleted them already.
+	 */
 	public void deleteEmployeeIfPresent(String id) {
+		selectInclude(INCLUDE_CURRENT_AND_PAST);
 		searchById(id);
 		if (results.findRow(COL_ID, id) >= 0) {
 			deleteEmployee(id);
 		}
+	}
+
+	public PimReportsPage openReports() {
+		topNav().open("Reports");
+		return new PimReportsPage().waitUntilLoaded();
 	}
 
 	private int rowOf(String id) {

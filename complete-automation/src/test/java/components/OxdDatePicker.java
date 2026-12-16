@@ -20,9 +20,11 @@ public class OxdDatePicker extends UiActions {
 	private static final By CALENDAR = By.cssSelector("div.oxd-calendar-wrapper");
 
 	private final By input;
+	private final By label;
 
 	public OxdDatePicker(String label) {
 		this.input = By.xpath(XPathUtil.formGroupByLabel(label) + "//input");
+		this.label = By.xpath(XPathUtil.formGroupByLabel(label) + "//label");
 	}
 
 	public static DateTimeFormatter format() {
@@ -33,8 +35,9 @@ public class OxdDatePicker extends UiActions {
 		WebElement field = WaitUtils.waitForVisible(input);
 		clearField(field);
 		field.sendKeys(date.format(format()));
-		// Typing opens the calendar pop-up; clicking the page title closes it and keeps the typed date
-		click(By.cssSelector("h6.oxd-topbar-header-breadcrumb-module"));
+		// Typing opens the calendar pop-up. Clicking the field's own label closes it and keeps the typed date;
+		// the label is always clickable, even inside a dialog, where an overlay covers the rest of the page
+		click(label);
 		WaitUtils.waitForInvisible(CALENDAR);
 		return this;
 	}

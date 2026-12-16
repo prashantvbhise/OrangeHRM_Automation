@@ -8,7 +8,6 @@ import java.util.List;
 
 import org.testng.annotations.Test;
 
-import base.BaseTest;
 import components.OxdDatePicker;
 import data.Employee;
 import data.TestDataFactory;
@@ -17,7 +16,7 @@ import pages.pim.AddEmployeePage;
 import pages.pim.EmployeeListPage;
 import pages.pim.PersonalDetailsPage;
 
-public class EmployeeTest extends BaseTest {
+public class EmployeeTest extends PimTestBase {
 
 	@Test(groups = { "smoke", "regression", "pim" }, description = "An employee can be added without login details")
 	public void addEmployee() {
@@ -119,12 +118,5 @@ public class EmployeeTest extends BaseTest {
 		form.saveExpectingErrors();
 
 		assertEquals(form.getFieldError("Employee Id"), "Employee Id already exists");
-	}
-
-	/** Adds the employee as admin and deletes them again after the test. */
-	private PersonalDetailsPage addAsAdmin(Employee employee) {
-		cleanUpAfterTest("delete employee " + employee,
-				() -> freshAdminSession().openPim().deleteEmployeeIfPresent(employee.getEmployeeId()));
-		return loginPage().loginAsAdmin().openPim().clickAdd().fill(employee).save();
 	}
 }

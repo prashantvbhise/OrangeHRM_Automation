@@ -4,7 +4,6 @@ import java.time.LocalDate;
 
 import org.openqa.selenium.By;
 
-import base.BasePage;
 import components.OxdDatePicker;
 import components.OxdDropdown;
 import utils.WaitUtils;
@@ -14,7 +13,7 @@ import utils.XPathUtil;
  * An employee's Personal Details (/pim/viewPersonalDetails/empNumber/N), the first tab of their record.
  * The page has several forms (personal details, custom fields, attachments); this covers the first.
  */
-public class PersonalDetailsPage extends BasePage {
+public class PersonalDetailsPage extends EmployeeRecordPage {
 
 	private static final By TITLE = By.xpath("//h6[normalize-space()='Personal Details']");
 	private static final By FIRST_NAME = By.name("firstName");
@@ -34,12 +33,6 @@ public class PersonalDetailsPage extends BasePage {
 		WaitUtils.waitForLoadersToDisappear();
 		WaitUtils.getWait().until(d -> !value(FIRST_NAME).isEmpty());
 		return this;
-	}
-
-	/** The employee's internal number, from the URL. */
-	public String getEmpNumber() {
-		String url = getCurrentUrl();
-		return url.substring(url.lastIndexOf('/') + 1);
 	}
 
 	public String getFirstName() {

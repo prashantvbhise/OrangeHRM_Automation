@@ -64,14 +64,26 @@ public abstract class UiActions {
 		return WaitUtils.waitForVisible(element).getText().trim();
 	}
 
+	/**
+	 * The visible text of the element. Found and read inside one wait, so if the page redraws the element
+	 * in between (OrangeHRM often does after loading data), it is simply found again.
+	 */
 	protected String text(By locator) {
-		return WaitUtils.waitForVisible(locator).getText().trim();
+		return WaitUtils.getWait()
+				.ignoring(StaleElementReferenceException.class)
+				.until(d -> {
+					WebElement element = d.findElement(locator);
+					return element.isDisplayed() ? element.getText().trim() : null;
+				});
 	}
 
+	/** The texts of all matching elements (possibly none), read again if the page redraws them meanwhile. */
 	protected List<String> texts(By locator) {
-		return driver().findElements(locator).stream()
-				.map(e -> e.getText().trim())
-				.collect(Collectors.toList());
+		return WaitUtils.getWait()
+				.ignoring(StaleElementReferenceException.class)
+				.until(d -> d.findElements(locator).stream()
+						.map(e -> e.getText().trim())
+						.collect(Collectors.toList()));
 	}
 
 	protected boolean isDisplayed(By locator) {
