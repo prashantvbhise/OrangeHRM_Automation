@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.testng.annotations.Test;
 
+import api.OrganizationApi;
 import base.BaseTest;
 import data.TestDataFactory;
 import pages.admin.OrganizationStructurePage;
@@ -23,7 +24,7 @@ public class OrganizationStructureTest extends BaseTest {
 		String subUnitName = TestDataUtil.uniqueName("SubUnit");
 		String unit = OrganizationStructurePage.label(unitId, unitName);
 		String subUnit = OrganizationStructurePage.label(subUnitId, subUnitName);
-		cleanUpAfterTest("delete unit " + unit, () -> freshAdminSession().openAdmin().openOrganizationStructure().deleteIfPresent(unit));
+		cleanUpAfterTest("delete unit " + unit, () -> OrganizationApi.deleteUnitsNamed(unitName));
 		OrganizationStructurePage structure = loginPage().loginAsAdmin().openAdmin().openOrganizationStructure().edit();
 
 		structure.addUnit(unitId, unitName);

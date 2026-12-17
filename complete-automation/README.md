@@ -4,8 +4,11 @@ End-to-end UI tests for the [OrangeHRM](https://www.orangehrm.com/) open-source 
 Java with Selenium WebDriver, TestNG and ExtentReports, using the Page Object Model.
 
 The tests run against the public demo site, OrangeHRM OS 5.9.1 at
-<https://opensource-demo.orangehrmlive.com>. They cover every module except Maintenance: 76 test runs across
+<https://opensource-demo.orangehrmlive.com>. They cover every module except Maintenance: 79 test runs across
 Login, Dashboard, Admin, PIM, Leave, Time, Recruitment, My Info, Performance, Directory, Claim and Buzz.
+
+Tests drive the screens for the behaviour they check. They prepare and remove their data through OrangeHRM's REST
+API, which is faster and more reliable than doing it through the screens.
 
 ---
 
@@ -39,6 +42,7 @@ Login, Dashboard, Admin, PIM, Leave, Time, Recruitment, My Info, Performance, Di
 | TestNG | 7.10.2 | Test framework: groups, suites, parallel runs, data providers, retries |
 | ExtentReports | 5.1.2 | HTML report with screenshots |
 | Commons IO | 2.16.1 | File helpers |
+| Gson | 2.10.1 | JSON for the REST API client and the reference data file |
 
 Supported browsers: **Chrome** (default), **Firefox** and **Edge**.
 
@@ -90,9 +94,18 @@ The suite is chosen with `-Dsuite=<name>`, which loads `src/test/resources/suite
 |---|---|---|
 | `mvn test` | `regression` (default) | Every test in the `regression` group: the whole suite |
 | `mvn test -Dsuite=smoke` | `smoke` | Tests in the `smoke` group: login, logout, user search, add an employee, a PIM report, Leave List |
+| `mvn test -Dsuite=sweep` | `sweep` | Not a test run: deletes data that earlier runs left on the site (see [Leftover sweeper](#leftover-sweeper)). No browser opens |
 
-Both suites run every class under the `tests.*` packages and select tests by TestNG group, so a new test
-class is picked up automatically as long as its tests are in the right group.
+The regression and smoke suites run every class under the `tests.*` packages and select tests by TestNG group,
+so a new test class is picked up automatically as long as its tests are in the right group.
+
+### Another OrangeHRM instance
+
+```bash
+mvn test -Denv=local     # reads config-local.properties (and reference-data-local.json) on top of the defaults
+```
+
+See [Environments](#environments).
 
 ### One class, or one test
 
@@ -173,6 +186,8 @@ Settings live in `src/test/resources/config.properties`:
 | `date.format` | `yyyy-dd-MM` | Format the date inputs expect. The demo site uses year-**day**-month |
 | `retry.count` | `1` | How many times a failed test is run again (`0` turns retries off) |
 | `report.tester` | | Name shown as the tester in the report |
+| `sweep.before.run` | `false` | `true` runs the [leftover sweeper](#leftover-sweeper) before each suite |
+| `sweep.min.age.minutes` | `60` | The sweeper keeps named test records younger than this, in case a run elsewhere is using them |
 
 ### Overriding a setting
 
@@ -181,10 +196,34 @@ Settings live in `src/test/resources/config.properties`:
 1. **A JVM property:** `-Dkey=value`, e.g. `mvn test -Dheadless=true`.
 2. **An environment variable:** `ORANGEHRM_` followed by the key in capitals, with dots changed to
    underscores. For example, `ORANGEHRM_ADMIN_PASSWORD` overrides `admin.password`.
-3. **The value in `config.properties`.**
+3. **The environment's file:** `config-<env>.properties`, if an environment is chosen (see below).
+4. **The value in `config.properties`.**
 
 So CI, or someone testing a private OrangeHRM instance, can change any setting without editing the file.
-Keep real passwords in environment variables, not in `config.properties`.
+Keep real passwords in environment variables, not in the properties files.
+
+### Environments
+
+An environment is a named set of settings for another OrangeHRM instance. Choose one with `-Denv=<name>` or the
+`ORANGEHRM_ENV` environment variable. The run then reads:
+
+- **`config-<name>.properties`:** any settings that differ from `config.properties`. Everything else keeps its
+  default.
+- **`testdata/reference-data-<name>.json`, if it exists:** any [reference data](#reference-data) values that differ.
+
+`config-local.properties` is ready for the official OrangeHRM Docker image on `http://localhost:8080`. It uses the
+year-month-day date format of a fresh installation and turns retries off. A fresh instance first needs the data
+the tests pick from:
+- a leave period and at least one leave type;
+- at least one job title;
+- at least two locations.
+
+Run it with:
+
+```bash
+set ORANGEHRM_ADMIN_PASSWORD=<your admin password>      # PowerShell: $env:ORANGEHRM_ADMIN_PASSWORD="..."
+mvn test -Denv=local
+```
 
 ---
 
@@ -212,24 +251,27 @@ complete-automation/
 ├── reports/                        Extent reports, one folder per run (git-ignored)
 └── src/test/
     ├── java/
+    │   ├── api/                    REST API client: ApiSession, Records, EmployeeApi, LeaveApi, BuzzApi...
     │   ├── base/                   BaseTest, BasePage, UiActions: the framework's foundation
     │   ├── components/             Reusable UI widgets: tables, drop-downs, menus, dialogs...
-    │   ├── config/                 ConfigReader
-    │   ├── data/                   Test data models (Employee, LeaveRequest...) and TestDataFactory
+    │   ├── config/                 ConfigReader (settings and environments)
+    │   ├── data/                   Test data models (Employee, Location...), TestDataFactory, ReferenceData
     │   ├── driver/                 DriverFactory (one browser per thread) and BrowserType
-    │   ├── listeners/              Extent reporting, screenshots on failure, retries
+    │   ├── housekeeping/           TestDataSweeper: deletes data earlier runs left behind
+    │   ├── listeners/              Extent reporting, screenshots on failure, retries, sweep before a run
     │   ├── pages/                  Page objects, one package per OrangeHRM module
     │   │   ├── admin/  auth/  buzz/  claim/  dashboard/  directory/
     │   │   └── leave/  performance/  pim/  recruitment/  time/
     │   ├── tests/                  Test classes, one package per module
-    │   │   ├── admin/  auth/  buzz/  claim/  dashboard/  directory/
+    │   │   ├── admin/  auth/  buzz/  claim/  dashboard/  directory/  housekeeping/
     │   │   └── leave/  myinfo/  performance/  pim/  recruitment/  time/
-    │   └── utils/                  WaitUtils, XPathUtil, TestDataUtil, ScreenshotUtil
+    │   └── utils/                  WaitUtils, XPathUtil, TestDataUtil, CsvData, ScreenshotUtil
     └── resources/
         ├── config.properties       Default settings
-        ├── META-INF/services/      Registers TestListener and RetryTransformer with TestNG
-        ├── suites/                 regression.xml, smoke.xml
-        └── testdata/               Files uploaded by tests (a CV, an employee attachment)
+        ├── config-local.properties Settings for a local OrangeHRM (-Denv=local)
+        ├── META-INF/services/      Registers the listeners with TestNG
+        ├── suites/                 regression.xml, smoke.xml, sweep.xml
+        └── testdata/               reference-data.json, invalid-logins.csv, files uploaded by tests
 ```
 
 ### What each layer does
@@ -241,7 +283,9 @@ complete-automation/
 | Page objects | `pages.*` | One class per screen. Expose **actions** and return data or the next page. No assertions |
 | Components | `components` | Widgets that appear on many pages: table, drop-down, autocomplete, date picker, menus, dialogs, toasts |
 | Foundation | `base` | Browser lifecycle, clean-up, safe clicks and typing, shared page features |
-| Infrastructure | `driver`, `config`, `listeners`, `utils` | Browsers, settings, reporting, retries, waits, locator helpers |
+| API | `api` | Creating and deleting test data through OrangeHRM's REST API, without the browser |
+| Test data | `data`, `housekeeping` | Data models, factories, reference data, and the leftover sweeper |
+| Infrastructure | `driver`, `config`, `listeners`, `utils` | Browsers, settings, reporting, retries, waits, locator helpers, CSV reading |
 
 ---
 
@@ -294,8 +338,11 @@ Rules the pages follow:
 - **`switchUser(username, password)`** signs out through the server, signs in as someone else and opens
   their dashboard. It's used when a test needs two people, for example an employee submits and an admin
   approves.
-- **`freshAdminSession()`** is `switchUser` for the configured admin. Clean-up steps use it.
-- **`cleanUpAfterTest(description, step)`** registers a step that removes data the test created:
+- **`freshAdminSession()`** is `switchUser` for the configured admin. Tests use it, for example, to check
+  that the admin sees an employee's change.
+- **`openAppPage(path)`** opens a page directly, e.g. an employee's record by its empNumber.
+- **`cleanUpAfterTest(description, step)`** registers a step that removes data the test created, usually
+  through the API:
   - Steps run after the test, newest first, whether the test passed or failed.
   - Register the step *before* creating the data, so a test that fails part-way still cleans up.
   - A clean-up step that fails is logged as `Clean-up failed (...)` and doesn't fail the test.
@@ -327,9 +374,31 @@ The framework uses **explicit waits only**, with no implicit waits and no `Threa
 | `TestListener` | Creates the Extent test entry, logs pass, fail and skip, and attaches the failure screenshot. Each result keeps its own report entry, so parallel tests can't write to each other's |
 | `ExtentManager` | One report per run, in a time-stamped folder |
 | `RetryTransformer` / `RetryAnalyzer` | Give every `@Test` a retry analyser that re-runs failures up to `retry.count` times |
+| `SweepBeforeRunListener` | With `sweep.before.run=true`, runs the [leftover sweeper](#leftover-sweeper) before each suite |
 
-Both listeners are registered in `src/test/resources/META-INF/services/org.testng.ITestNGListener`, so they
+The listeners are registered in `src/test/resources/META-INF/services/org.testng.ITestNGListener`, so they
 apply to Maven and IDE runs alike. Don't list them in the suite XML as well.
+
+### The API layer
+
+OrangeHRM's web pages get and save their data through a REST API under `/web/index.php/api/v2`. The `api`
+package calls that API directly, to set up and clean up test data without going through the screens:
+
+| Class | What it does |
+|---|---|
+| `ApiSession` | A signed-in admin session over plain HTTP, separate from the browser. It signs in the way the login form does (form token, then credentials). There is one session per thread, and it signs in again if the site expires it. `get`, `post`, `put`, `delete` return the response's `data` as JSON, and an error status throws an `ApiException` |
+| `RecordType` + `Records` | The many "list of named records" endpoints, such as job titles, locations, leave types, claim events, vacancies, KPIs and projects: `list`, `find`, `idOf`, `create`, `delete`, `deleteNamed` |
+| `EmployeeApi` | `create(employee)` (with an ESS login if the employee has login details), `search`, `findEmpNumber`, `delete`, `deleteIfPresent` |
+| `LeaveApi` | Leave periods, `addEntitlement`, holidays (`holidayDates`, `deleteHolidaysNamed`) |
+| `RecruitmentApi`, `OrganizationApi`, `BuzzApi` | Vacancies and candidates; organization units; Buzz posts (feed items) |
+
+Why it's worth it:
+- **Speed:** adding an employee through the API takes well under a second. Through the form it takes several.
+- **Reliable clean-up:** a clean-up step no longer has to sign the browser out and in as admin, which is
+  where slow-site timeouts used to happen. It works whoever the browser is signed in as.
+- **Focus:** each test drives the screens only for the behaviour it checks. A test about the Add Employee form
+  still uses the form (`PimTestBase.addThroughForm`), and so does one about adding a vacancy
+  (`addVacancyThroughForm`).
 
 ---
 
@@ -359,55 +428,122 @@ label, so a page object needs only one line per field.
 |---|---|
 | `WaitUtils` | `getWait()`, `waitForVisible`, `waitForClickable`, `waitForInvisible`, `waitForUrlToContain` / `waitForUrlToNotContain`, `waitForLoadersToDisappear`, `waitForReload` |
 | `XPathUtil` | Locators by visible text: `inputByLabel("City")`, `textareaByLabel(...)`, `formGroupByLabel(...)`, `radioOption(group, option)`, `heading("Add Currency")`, `submitUnder(formTitle)`, `sectionHeaderButton(heading)`, and `literal(text)`, which quotes any text safely for XPath, even text containing both `'` and `"` |
-| `TestDataUtil` | `uniqueName(prefix)` gives names such as `Auto_JobTitle_20261216143005_042`, unique across runs and threads |
+| `TestDataUtil` | `uniqueName(prefix)` gives names such as `Auto_JobTitle_20261216143005_042`, unique across runs and threads. `isTestName(name)` and `createdAt(name)` recognise such names, and their age, for the sweeper |
+| `CsvData` | Reads a CSV file from `src/test/resources` for a data-driven test: `asDataProvider("testdata/invalid-logins.csv")`. `${config.key}` in a cell is replaced by that setting |
 | `ScreenshotUtil` | `captureBase64()` takes a screenshot of this thread's browser for the report |
-| `ConfigReader` | `get`, `getInt`, `getBoolean` read settings with the JVM property, then environment, then file precedence |
+| `ConfigReader` | `get`, `getInt`, `getBoolean` read settings with the JVM property, then environment variable, then file precedence. `environment()` gives the `-Denv` chosen |
 
 ---
 
 ## Test data
 
-The demo site is **shared** with everyone on the internet and is **reset periodically**. The framework
-therefore never relies on existing data, and every test creates what it needs:
+The demo site is **shared** with everyone on the internet and is **reset periodically**. The test data strategy
+follows from that:
 
-- **Unique data:**
+1. **Every test creates its own data, with unique names.** No test relies on records it didn't create.
+2. **Set-up goes through the API.** Only the behaviour under test goes through the screens.
+3. **Every record created is deleted after the test,** through the API. A sweeper removes whatever a failed
+   clean-up left behind.
+4. **Values the tests pick from the site's own lists** are kept in a reference data file, not in the tests.
+5. **Cases that differ only in their inputs** come from data files.
+
+### Unique data
+
+- **Employees:**
   - `TestDataFactory.newEmployee()` gives an employee a unique 10-digit employee ID and a unique last name,
     such as `KulkarniAuto712968`.
   - `newEmployeeWithLogin()` also gives them an ESS username and password.
   - Tests search by these unique values, never by common names.
-- **Unique names:** job titles, locations, KPIs, posts and other records are named with
-  `TestDataUtil.uniqueName(...)`, so they start with `Auto_` and are easy to recognise.
-- **Clean-up:** every created record has a matching `cleanUpAfterTest` step. Deleting an employee also
-  removes their leave, timesheets and similar records.
+- **Other records:** job titles, locations, KPIs, posts and the like are named with `TestDataUtil.uniqueName(...)`,
+  such as `Auto_JobTitle_20261216143005_042`. The name records when it was created.
+- **Factories:** `TestDataFactory` also builds `ContactDetails`, `EmergencyContact`, `Dependent`, `Candidate` and
+  `Location`, with values from the reference data where the site's lists are involved.
 - **Data models** in `data/`:
-  - `Employee`, `ContactDetails`, `EmergencyContact`, `Dependent`, `LeaveRequest`, `Candidate`.
-  - Status enums: `LeaveStatus`, `CandidateStatus`.
-  - Each model has fluent setters, e.g. `new Employee().firstName("Asha").lastName(...)`.
+  - `Employee`, with fluent setters, e.g. `new Employee().firstName("Asha").lastName(...)`.
+  - The records `ContactDetails`, `EmergencyContact`, `Dependent`, `Candidate`, `Location` and `LeaveRequest`
+    (e.g. `LeaveRequest.oneDay(type, day, comment)`).
+  - Status names: `LeaveStatus`, `CandidateStatus`.
+- **Dates:** `TestDataFactory.leaveDay(holidays)` picks a working day that isn't a holiday, so leave tests don't
+  depend on the calendar.
 - **Files for upload:** these live in `src/test/resources/testdata/`. Get them with `TestDataFactory.testFile(name)`.
-- **Dates:** `TestDataFactory.leaveDay(holidays)` picks a working day that isn't a holiday, so leave tests
-  don't depend on the calendar.
 
-### Module test bases
+### Set-up and clean-up
 
-Module test bases build the set-up that several tests share:
+Module test bases build the set-up that several tests share, through the [API layer](#the-api-layer). Each one
+registers the matching clean-up before it creates anything:
 
 | Base class | Provides |
 |---|---|
-| `PimTestBase` | `addAsAdmin(employee)`, `addAnother(employee)`, `addJobTitle()`. Each also deletes what it created after the test |
-| `LeaveTestBase` | An employee with an ESS login and a leave entitlement; `signInAndOpenApply(employee)` |
-| `RecruitmentTestBase` | A hiring-manager employee and a vacancy they manage; `deleteCandidateAfterTest(...)` |
-| `ClaimTestBase` | An employee with a login, plus a claim event and expense type of the test's own |
+| `PimTestBase` | `addAsAdmin(employee)`: adds the employee through the API, signs in as admin and opens their record. Also `addAnother(employee)` (admin already signed in), `addEmployee(employee)` (no browser), `addJobTitle()`, `openRecord(empNumber)`, and `addThroughForm(employee)` for tests of the Add Employee form |
+| `LeaveTestBase` | `addEmployeeWithEntitlement(days)`: an employee with an ESS login, an entitlement for the current leave period, and a working day to take it; ends signed in as admin in Leave. Also `signInAndOpenApply(employee)` |
+| `RecruitmentTestBase` | `addVacancy()`: a hiring manager and a vacancy they manage. Also `addVacancyThroughForm()` and `deleteCandidateAfterTest(...)` |
+| `ClaimTestBase` | `addEmployeeAndClaimTypes()`: an employee with a login, plus a claim event and expense type of the test's own |
+
+Deleting an employee also removes their login, leave, timesheets and similar records.
+
+### Leftover sweeper
+
+If a clean-up step fails (the site was slow, or reset in the middle of a test), its record stays on the site.
+`housekeeping.TestDataSweeper` finds those records through the API and deletes them:
+
+- **What it deletes:** only records named the way these tests name them, never anyone else's. That covers:
+  - `Auto_..._<timestamp>_nnn` names;
+  - employees whose last name is `<Name>Auto<6 digits>` and whose ID is the matching 10 digits;
+  - candidates named `Cand<8 digits>`.
+- **Where it looks:** Buzz posts, candidates, vacancies, employees, trackers, KPIs, projects, customers, claim
+  events, expense types, leave types, holidays, every Admin list, locations, pay grades, job titles and
+  organization units.
+- **Age:** named records younger than `sweep.min.age.minutes` (60) are kept, in case a run elsewhere is using
+  them. Employees and candidates carry no time, so they are deleted whatever their age. **Don't sweep while
+  another run against the same site is going.**
+- **Failures:** each kind of record is swept on its own, and a failure is reported without stopping the rest.
+
+Run it on demand, or before every run:
+
+```bash
+mvn test -Dsuite=sweep                      # sweep now: prints what it deleted
+mvn test -Dsweep.before.run=true            # sweep, then run the regression suite
+```
+
+`tests.housekeeping.TestDataSweeperTest` checks the sweeper itself. It plants old and young records, sweeps, and
+checks what's gone and what's left. It belongs to no suite, so run it with `mvn test -Dtest=TestDataSweeperTest`
+after changing the sweeper.
+
+### Reference data
+
+Some values must exist in the site's own lists: a country, a nationality, a currency. These, and an address that
+goes with the country, are in `src/test/resources/testdata/reference-data.json`. They're read through
+`ReferenceData.get()`:
+
+```java
+String nationality = ReferenceData.get().nationality();              // "Indian"
+String currencyOption = ReferenceData.get().currency().option();     // "INR - Indian Rupee" (drop-downs)
+String currencyName = ReferenceData.get().currency().name();         // "Indian Rupee" (tables)
+```
+
+For another OrangeHRM instance, put the values that differ in `reference-data-<env>.json` and run with `-Denv=<env>`.
+The admin's username always comes from the config (`admin.username`).
+
+### Data-driven tests
+
+Tests that repeat the same steps with different inputs read them from a data provider:
+
+- **From a file:** `LoginTest.invalidLoginIsRejected` runs once per row of `testdata/invalid-logins.csv`. Each
+  row has a username and password, and the alert or field errors expected. Add a row to add a case.
+  `${admin.username}` in a cell is filled in from the config.
+- **From an enum:** `AdminListsTest` (the `AdminList` values) and `DashboardTest` (the `QuickLaunch` values).
 
 ---
 
 ## Test catalogue
 
-76 test runs. Groups: every test is in `regression`; some are also in `smoke` (quick check), `e2e`
-(multi-user business flows) and a module group (`admin`, `pim`, `leave`...).
+79 test runs. Groups: every test is in `regression`; some are also in `smoke` (quick check), `e2e`
+(multi-user business flows) and a module group (`admin`, `pim`, `leave`...). Two classes are outside the
+regression suite on purpose: `SweepTestDataTest` (group `sweep`) and `TestDataSweeperTest` (group `housekeeping`).
 
 | Module | Class | What is covered |
 |---|---|---|
-| **Login** | `LoginTest` | Admin login shows the user's name; wrong password rejected; empty fields reported as required; logout |
+| **Login** | `LoginTest` | Admin login shows the user's name; 5 invalid logins from `invalid-logins.csv` (wrong password, unknown user, empty fields) are rejected with the right message; logout |
 | **Dashboard** | `DashboardTest` | Each of the 6 Quick Launch buttons opens its page (data-driven) |
 | **Admin** | `SystemUsersTest` | Search by username, filter by role, search by employee picked from suggestions |
 | | `JobTitlesTest` | Add and delete a job title |
@@ -447,8 +583,11 @@ Module test bases build the set-up that several tests share:
 2. **Test class:** in `tests/<module>/`, extend `BaseTest` (or a module test base such as `PimTestBase`).
 3. **Groups:** put each test in `regression` and its module group, and in `smoke` if it's a quick,
    essential happy path. Write a `description` that states the behaviour; it appears in the report.
-4. **Data:** create the data with `TestDataFactory` or `TestDataUtil.uniqueName`, and register a
-   `cleanUpAfterTest` step **before** creating it.
+4. **Data:**
+   - Create the data with `TestDataFactory` or `TestDataUtil.uniqueName`.
+   - Take values from the site's own lists from `ReferenceData`.
+   - Set up anything the test doesn't check through the `api` package.
+   - Register a `cleanUpAfterTest` step that deletes the data through the API, **before** creating it.
 5. **Run it alone** while developing, then run it with the suite:
    ```bash
    mvn test -Dtest=MyNewTest -Dheadless=true -Dretry.count=0
@@ -461,14 +600,14 @@ public class LocationsTest extends BaseTest {
 
     @Test(groups = { "regression", "admin" }, description = "A location can be added, found by name and deleted")
     public void locationCanBeAddedFoundAndDeleted() {
-        String name = TestDataUtil.uniqueName("Location");
-        cleanUpAfterTest("delete location " + name,
-                () -> freshAdminSession().openAdmin().openLocations().deleteIfPresent(name));
+        Location location = TestDataFactory.newLocation();     // unique name; city and country from reference data
+        String name = location.name();
+        cleanUpAfterTest("delete location " + name, () -> Records.deleteNamed(RecordType.LOCATIONS, name));
         LocationsPage locations = loginPage().loginAsAdmin().openAdmin().openLocations();
 
-        assertEquals(locations.add(name, "Pune", "India"), "Successfully Saved");
+        assertEquals(locations.add(name, location.city(), location.country()), "Successfully Saved");
         locations.searchByName(name);
-        assertEquals(locations.getCellText(name, LocationsPage.COL_CITY), "Pune");
+        assertEquals(locations.getCellText(name, LocationsPage.COL_CITY), location.city());
 
         assertEquals(locations.delete(name), "Successfully Deleted");
         assertEquals(locations.searchByName(name).getRecordCount(), 0);
@@ -493,7 +632,7 @@ behaviour is worth knowing:
     covered.
   - Submitted claims can't be deleted.
 - **Leftovers:** if a clean-up step fails (look for `Clean-up failed` in the output), its record stays on
-  the site. Test records are easy to find: employees' last names contain `Auto` and other records start with `Auto_`.
+  the site. Run `mvn test -Dsuite=sweep` to remove it (see [Leftover sweeper](#leftover-sweeper)).
 
 ---
 

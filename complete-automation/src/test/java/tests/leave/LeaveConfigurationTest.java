@@ -8,6 +8,9 @@ import java.time.LocalDate;
 
 import org.testng.annotations.Test;
 
+import api.LeaveApi;
+import api.RecordType;
+import api.Records;
 import base.BaseTest;
 import components.OxdDatePicker;
 import data.TestDataFactory;
@@ -21,8 +24,7 @@ public class LeaveConfigurationTest extends BaseTest {
 	@Test(groups = { "regression", "leave" }, description = "A leave type can be added, then deleted")
 	public void leaveTypeCanBeAddedAndDeleted() {
 		String name = TestDataUtil.uniqueName("LeaveType");
-		cleanUpAfterTest("delete leave type " + name,
-				() -> freshAdminSession().openLeaveMenu().openLeaveTypes().deleteLeaveTypeIfPresent(name));
+		cleanUpAfterTest("delete leave type " + name, () -> Records.deleteNamed(RecordType.LEAVE_TYPES, name));
 
 		LeaveTypesPage leaveTypes = loginPage().loginAsAdmin().openLeaveMenu().openLeaveTypes();
 		assertEquals(leaveTypes.addLeaveType(name), "Successfully Saved");
@@ -37,8 +39,7 @@ public class LeaveConfigurationTest extends BaseTest {
 		String name = TestDataUtil.uniqueName("Holiday");
 		// A Saturday, so the holiday changes no one's leave on the shared site
 		LocalDate date = TestDataFactory.saturdayThisYear();
-		cleanUpAfterTest("delete holiday " + name,
-				() -> freshAdminSession().openLeaveMenu().openHolidays().deleteHolidayIfPresent(name));
+		cleanUpAfterTest("delete holiday " + name, () -> LeaveApi.deleteHolidaysNamed(name));
 
 		HolidaysPage holidays = loginPage().loginAsAdmin().openLeaveMenu().openHolidays();
 		assertEquals(holidays.addHoliday(name, date), "Successfully Saved");

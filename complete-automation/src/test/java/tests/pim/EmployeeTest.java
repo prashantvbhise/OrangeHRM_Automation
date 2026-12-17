@@ -10,6 +10,7 @@ import org.testng.annotations.Test;
 
 import components.OxdDatePicker;
 import data.Employee;
+import data.ReferenceData;
 import data.TestDataFactory;
 import pages.dashboard.DashboardPage;
 import pages.pim.AddEmployeePage;
@@ -18,11 +19,13 @@ import pages.pim.PersonalDetailsPage;
 
 public class EmployeeTest extends PimTestBase {
 
+	private static final String NATIONALITY = ReferenceData.get().nationality();
+
 	@Test(groups = { "smoke", "regression", "pim" }, description = "An employee can be added without login details")
 	public void addEmployee() {
 		Employee employee = TestDataFactory.newEmployee();
 
-		PersonalDetailsPage details = addAsAdmin(employee);
+		PersonalDetailsPage details = addThroughForm(employee);
 
 		assertEquals(details.getFirstName(), employee.getFirstName());
 		assertEquals(details.getLastName(), employee.getLastName());
@@ -32,7 +35,7 @@ public class EmployeeTest extends PimTestBase {
 	@Test(groups = { "regression", "pim" }, description = "An employee added with login details can sign in")
 	public void employeeWithLoginCanSignIn() {
 		Employee employee = TestDataFactory.newEmployeeWithLogin();
-		addAsAdmin(employee);
+		addThroughForm(employee);
 
 		DashboardPage dashboard = new PersonalDetailsPage().header().logout()
 				.loginAs(employee.getUsername(), employee.getPassword());
@@ -72,7 +75,7 @@ public class EmployeeTest extends PimTestBase {
 		PersonalDetailsPage details = addAsAdmin(employee);
 
 		String message = details
-				.selectNationality("Indian")
+				.selectNationality(NATIONALITY)
 				.selectMaritalStatus("Married")
 				.setDateOfBirth(birthday)
 				.selectGender("Female")
@@ -80,7 +83,7 @@ public class EmployeeTest extends PimTestBase {
 		details.reload();
 
 		assertEquals(message, "Successfully Updated");
-		assertEquals(details.getNationality(), "Indian");
+		assertEquals(details.getNationality(), NATIONALITY);
 		assertEquals(details.getMaritalStatus(), "Married");
 		assertEquals(details.getDateOfBirth(), birthday.format(OxdDatePicker.format()));
 		assertEquals(details.getGender(), "Female");

@@ -5,21 +5,24 @@ import static org.testng.Assert.assertFalse;
 
 import org.testng.annotations.Test;
 
+import api.RecordType;
+import api.Records;
 import base.BaseTest;
+import data.ReferenceData;
 import pages.admin.PayGradePage;
 import pages.admin.PayGradesPage;
 import utils.TestDataUtil;
 
 public class PayGradesTest extends BaseTest {
 
-	// The drop-down shows the code too; the tables show the name only
-	private static final String CURRENCY_OPTION = "INR - Indian Rupee";
-	private static final String CURRENCY = "Indian Rupee";
+	// The drop-down shows the code too ("INR - Indian Rupee"); the tables show the name only
+	private static final String CURRENCY_OPTION = ReferenceData.get().currency().option();
+	private static final String CURRENCY = ReferenceData.get().currency().name();
 
 	@Test(groups = { "regression", "admin" }, description = "A pay grade gets a currency with a salary range, shown in the list")
 	public void payGradeWithCurrency() {
 		String name = TestDataUtil.uniqueName("PayGrade");
-		cleanUpAfterTest("delete pay grade " + name, () -> freshAdminSession().openAdmin().openPayGrades().deleteIfPresent(name));
+		cleanUpAfterTest("delete pay grade " + name, () -> Records.deleteNamed(RecordType.PAY_GRADES, name));
 		PayGradePage grade = loginPage().loginAsAdmin().openAdmin().openPayGrades().add(name);
 
 		grade.addCurrency(CURRENCY_OPTION, "10000", "20000");

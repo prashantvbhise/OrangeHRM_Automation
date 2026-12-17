@@ -9,6 +9,10 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import utils.TestDataUtil;
 
 /**
  * Builds test data that no other run, or other person on the shared demo site, will have.
@@ -21,6 +25,10 @@ public final class TestDataFactory {
 
 	// Meets OrangeHRM's rules: at least 7 characters, with a letter, a number and a symbol
 	private static final String PASSWORD = "Auto@Test123";
+
+	// How newEmployee and newCandidate name people, so the leftover sweeper can recognise them
+	private static final Pattern TEST_LAST_NAME = Pattern.compile("[A-Za-z]+Auto(\\d{6})");
+	private static final Pattern TEST_CANDIDATE = Pattern.compile("Cand(\\d{8})");
 
 	private TestDataFactory() {
 	}
@@ -44,8 +52,14 @@ public final class TestDataFactory {
 	/** Contact details with a unique work email (OrangeHRM rejects one another employee already has). */
 	public static ContactDetails newContactDetails() {
 		String digits = uniqueDigits(10);
-		return new ContactDetails("12 MG Road", "Pune", "Maharashtra", "411001", "India",
+		ReferenceData.Address address = ReferenceData.get().address();
+		return new ContactDetails(address.street(), address.city(), address.state(), address.zipCode(), ReferenceData.get().country(),
 				"98" + digits.substring(2), "auto" + digits + "@example.com");
+	}
+
+	/** A location with a unique name, in the reference data's city and country. */
+	public static Location newLocation() {
+		return new Location(TestDataUtil.uniqueName("Location"), ReferenceData.get().address().city(), ReferenceData.get().country());
 	}
 
 	public static EmergencyContact newEmergencyContact() {
@@ -96,6 +110,18 @@ public final class TestDataFactory {
 	public static Candidate newCandidate() {
 		String digits = uniqueDigits(8);
 		return new Candidate(pick(FIRST_NAMES), "Cand" + digits, "cand" + digits + "@example.com");
+	}
+
+	/** Whether an employee was made by newEmployee: last name "&lt;Name&gt;Auto" plus the last 6 digits of a 10-digit ID. */
+	public static boolean isTestEmployee(String lastName, String employeeId) {
+		Matcher matcher = TEST_LAST_NAME.matcher(lastName == null ? "" : lastName);
+		return matcher.matches() && employeeId != null && employeeId.matches("\\d{10}") && employeeId.endsWith(matcher.group(1));
+	}
+
+	/** Whether a candidate was made by newCandidate: last name "Cand" plus 8 digits, and the email built from it. */
+	public static boolean isTestCandidate(String lastName, String email) {
+		Matcher matcher = TEST_CANDIDATE.matcher(lastName == null ? "" : lastName);
+		return matcher.matches() && ("cand" + matcher.group(1) + "@example.com").equals(email);
 	}
 
 	/** A string of digits, unique per call in practice: the clock plus random digits. Employee IDs allow 10 characters. */

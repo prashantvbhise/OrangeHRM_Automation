@@ -77,6 +77,11 @@ public abstract class BaseTest {
 		return new DashboardPage().waitUntilLoaded();
 	}
 
+	/** Opens a page of the application directly, e.g. openAppPage("/pim/viewPersonalDetails/empNumber/7"). */
+	protected void openAppPage(String path) {
+		DriverFactory.getDriver().get(appUrl(path));
+	}
+
 	/** A page of the application, e.g. appUrl("/dashboard/index"), based on base.url. */
 	private static String appUrl(String path) {
 		return ConfigReader.get("base.url").replace("/auth/login", path);

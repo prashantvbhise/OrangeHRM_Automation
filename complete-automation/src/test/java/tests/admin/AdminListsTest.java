@@ -9,6 +9,8 @@ import java.util.Arrays;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import api.RecordType;
+import api.Records;
 import base.BaseTest;
 import pages.admin.AdminList;
 import pages.admin.AdminListPage;
@@ -27,8 +29,8 @@ public class AdminListsTest extends BaseTest {
 		String name = TestDataUtil.uniqueName(list.name());
 		String renamed = name + "_Renamed";
 		cleanUpAfterTest("delete " + name + " from " + list.title(), () -> {
-			AdminListPage page = freshAdminSession().openAdmin().openList(list);
-			page.deleteIfPresent(name).deleteIfPresent(renamed);
+			Records.deleteNamed(recordType(list), name);
+			Records.deleteNamed(recordType(list), renamed);
 		});
 		AdminListPage page = loginPage().loginAsAdmin().openAdmin().openList(list);
 		int before = page.getRecordCount();
@@ -43,5 +45,19 @@ public class AdminListsTest extends BaseTest {
 
 		assertEquals(page.delete(renamed), "Successfully Deleted");
 		assertFalse(page.isListed(renamed), renamed + " should be gone after deleting");
+	}
+
+	/** The API's name for the list. */
+	private static RecordType recordType(AdminList list) {
+		return switch (list) {
+		case EMPLOYMENT_STATUS -> RecordType.EMPLOYMENT_STATUSES;
+		case JOB_CATEGORIES -> RecordType.JOB_CATEGORIES;
+		case NATIONALITIES -> RecordType.NATIONALITIES;
+		case SKILLS -> RecordType.SKILLS;
+		case EDUCATION -> RecordType.EDUCATIONS;
+		case LICENSES -> RecordType.LICENSES;
+		case LANGUAGES -> RecordType.LANGUAGES;
+		case MEMBERSHIPS -> RecordType.MEMBERSHIPS;
+		};
 	}
 }

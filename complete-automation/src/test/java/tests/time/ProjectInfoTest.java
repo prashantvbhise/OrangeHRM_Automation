@@ -6,6 +6,8 @@ import static org.testng.Assert.assertTrue;
 
 import org.testng.annotations.Test;
 
+import api.RecordType;
+import api.Records;
 import base.BaseTest;
 import pages.time.CustomersPage;
 import pages.time.ProjectEditPage;
@@ -35,8 +37,7 @@ public class ProjectInfoTest extends BaseTest {
 		String project = TestDataUtil.uniqueName("Project");
 		// Clean-ups run newest first: the project, then its customer
 		deleteCustomerAfterTest(customer);
-		cleanUpAfterTest("delete project " + project,
-				() -> freshAdminSession().openTime().openProjects().deleteProjectIfPresent(project));
+		cleanUpAfterTest("delete project " + project, () -> Records.deleteNamed(RecordType.PROJECTS, project));
 
 		CustomersPage customers = loginPage().loginAsAdmin().openTime().openCustomers();
 		customers.addCustomer(customer, "Customer for a project test");
@@ -54,7 +55,6 @@ public class ProjectInfoTest extends BaseTest {
 	}
 
 	private void deleteCustomerAfterTest(String customer) {
-		cleanUpAfterTest("delete customer " + customer,
-				() -> freshAdminSession().openTime().openCustomers().deleteCustomerIfPresent(customer));
+		cleanUpAfterTest("delete customer " + customer, () -> Records.deleteNamed(RecordType.CUSTOMERS, customer));
 	}
 }

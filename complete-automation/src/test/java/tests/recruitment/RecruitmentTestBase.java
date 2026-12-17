@@ -1,7 +1,11 @@
 package tests.recruitment;
 
+import api.RecordType;
+import api.Records;
+import api.RecruitmentApi;
 import data.Employee;
 import data.TestDataFactory;
+import pages.pim.PersonalDetailsPage;
 import pages.recruitment.RecruitmentMenu;
 import tests.pim.PimTestBase;
 import utils.TestDataUtil;
@@ -16,25 +20,44 @@ public abstract class RecruitmentTestBase extends PimTestBase {
 	protected record OpenVacancy(String name, String jobTitle, Employee hiringManager) {
 	}
 
-	/** Signs in as admin, adds a hiring manager and an active vacancy they manage, and opens Recruitment. */
+	/**
+	 * Adds a hiring manager and an active vacancy they manage, for the first job title listed (through the API),
+	 * then signs in as admin and opens Recruitment.
+	 */
 	protected OpenVacancy addVacancy() {
 		Employee manager = TestDataFactory.newEmployee();
-		addAsAdmin(manager);
-		String vacancy = TestDataUtil.uniqueName("Vacancy");
-		cleanUpAfterTest("delete vacancy " + vacancy,
-				() -> freshAdminSession().openRecruitment().openVacancies().deleteVacancyIfPresent(vacancy));
-		String jobTitle = new pages.pim.PersonalDetailsPage().sideMenu().openRecruitment().openVacancies()
-				.addVacancy(vacancy, manager.getLastName(), 1);
+		int managerEmpNumber = addEmployee(manager);
+		String vacancy = deleteVacancyAfterTest();
+		// Not a job title another test made: it may be deleted while this test runs
+		Records.Named jobTitle = Records.find(RecordType.JOB_TITLES, name -> !TestDataUtil.isTestName(name)).get(0);
+		RecruitmentApi.createVacancy(vacancy, jobTitle.id(), managerEmpNumber);
+		loginPage().loginAsAdmin().openRecruitment();
+		return new OpenVacancy(vacancy, jobTitle.name(), manager);
+	}
+
+	/** Signs in as admin, adds a hiring manager, and adds a vacancy they manage through the Add Vacancy form. */
+	protected OpenVacancy addVacancyThroughForm() {
+		Employee manager = TestDataFactory.newEmployee();
+		PersonalDetailsPage record = addAsAdmin(manager);
+		String vacancy = deleteVacancyAfterTest();
+		String jobTitle = record.sideMenu().openRecruitment().openVacancies().addVacancy(vacancy, manager.getLastName(), 1);
 		return new OpenVacancy(vacancy, jobTitle, manager);
 	}
 
 	/** Arranges for the candidate to be deleted after the test. Call before adding them. */
 	protected void deleteCandidateAfterTest(String lastName) {
-		cleanUpAfterTest("delete candidate " + lastName,
-				() -> freshAdminSession().openRecruitment().openCandidates().deleteCandidateIfPresent(lastName));
+		cleanUpAfterTest("delete candidate " + lastName, () -> RecruitmentApi.deleteCandidates(
+				RecruitmentApi.candidates().stream().filter(c -> c.lastName().equals(lastName)).map(RecruitmentApi.ListedCandidate::id).toList()));
 	}
 
 	protected RecruitmentMenu recruitmentMenu() {
 		return new RecruitmentMenu();
+	}
+
+	/** A new vacancy name, deleted after the test. */
+	private String deleteVacancyAfterTest() {
+		String vacancy = TestDataUtil.uniqueName("Vacancy");
+		cleanUpAfterTest("delete vacancy " + vacancy, () -> Records.deleteNamed(RecordType.VACANCIES, vacancy));
+		return vacancy;
 	}
 }

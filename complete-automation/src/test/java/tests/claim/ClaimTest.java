@@ -9,6 +9,8 @@ import java.util.List;
 
 import org.testng.annotations.Test;
 
+import api.RecordType;
+import api.Records;
 import components.OxdDatePicker;
 import pages.claim.ClaimConfigListPage;
 import pages.claim.ClaimListPage;
@@ -26,9 +28,8 @@ public class ClaimTest extends ClaimTestBase {
 	public void eventAndExpenseTypeCanBeAddedAndDeleted() {
 		String event = TestDataUtil.uniqueName("Event");
 		String expenseType = TestDataUtil.uniqueName("Expense");
-		cleanUpAfterTest("delete expense type " + expenseType,
-				() -> freshAdminSession().openClaim().openExpenseTypes().deleteIfPresent(expenseType));
-		cleanUpAfterTest("delete event " + event, () -> freshAdminSession().openClaim().openEvents().deleteIfPresent(event));
+		cleanUpAfterTest("delete expense type " + expenseType, () -> Records.deleteNamed(RecordType.EXPENSE_TYPES, expenseType));
+		cleanUpAfterTest("delete event " + event, () -> Records.deleteNamed(RecordType.CLAIM_EVENTS, event));
 
 		ClaimConfigListPage events = loginPage().loginAsAdmin().openClaim().openEvents();
 		assertEquals(events.add(event), "Successfully Saved");

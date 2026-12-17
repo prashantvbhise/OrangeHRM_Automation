@@ -1,15 +1,19 @@
 package tests.leave;
 
 import java.time.LocalDate;
+import java.util.Set;
 
+import api.LeaveApi;
+import api.RecordType;
+import api.Records;
 import components.SideMenu;
 import data.Employee;
 import data.TestDataFactory;
 import pages.leave.AddEntitlementPage;
 import pages.leave.ApplyLeavePage;
 import pages.leave.EmployeeEntitlementsPage;
-import pages.leave.LeaveMenu;
 import tests.pim.PimTestBase;
+import utils.TestDataUtil;
 
 /**
  * Shared set-up for Leave tests. Each test gets its own new employee, with an ESS login and an
@@ -34,19 +38,23 @@ public abstract class LeaveTestBase extends PimTestBase {
 	}
 
 	/**
-	 * Signs in as admin, adds an employee with a login, gives them {@code days} of the first leave type,
-	 * and picks a working day for their leave, avoiding the holidays the site has now.
+	 * Adds an employee with a login and gives them {@code days} of a leave type (both through the API), picks a
+	 * working day for their leave that avoids the holidays the site has now, then signs in as admin and opens Leave.
 	 */
 	protected EntitledEmployee addEmployeeWithEntitlement(String days) {
 		Employee employee = TestDataFactory.newEmployeeWithLogin();
-		addAsAdmin(employee);
-		String leaveType = addEntitlement(employee, days).leaveType();
+		int empNumber = addEmployee(employee);
+		// Not a leave type another test made: it may be deleted while this test runs
+		Records.Named leaveType = Records.find(RecordType.LEAVE_TYPES, name -> !TestDataUtil.isTestName(name)).get(0);
+		LeaveApi.addEntitlement(empNumber, leaveType.id(), days);
 		// Read the holidays each time: anyone can add one to the shared demo site
-		LocalDate leaveDay = TestDataFactory.leaveDay(new LeaveMenu().openHolidays().getHolidayDates());
-		return new EntitledEmployee(employee, leaveType, leaveDay);
+		LeaveApi.Period period = LeaveApi.currentPeriod();
+		LocalDate leaveDay = TestDataFactory.leaveDay(Set.copyOf(LeaveApi.holidayDates(period.start(), period.end())));
+		loginPage().loginAsAdmin().openLeaveMenu();
+		return new EntitledEmployee(employee, leaveType.name(), leaveDay);
 	}
 
-	/** As the signed-in admin, gives an employee {@code days} of the first leave type in the list. */
+	/** Through the screens, as the signed-in admin, gives an employee {@code days} of the first leave type listed. */
 	protected EntitlementAdded addEntitlement(Employee employee, String days) {
 		AddEntitlementPage form = new SideMenu().openLeave().openAddEntitlement().selectEmployee(employee.getLastName());
 		String leaveType = form.selectFirstLeaveType();

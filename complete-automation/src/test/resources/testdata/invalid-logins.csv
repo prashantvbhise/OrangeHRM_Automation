@@ -1,0 +1,6 @@
+case,username,password,alert,fieldErrors
+Wrong password,${admin.username},wrong-password,Invalid credentials,
+Unknown username,no_such_user_auto,some-password,Invalid credentials,
+Empty username and password,,,,Required|Required
+Empty username,,some-password,,Required
+Empty password,${admin.username},,,Required

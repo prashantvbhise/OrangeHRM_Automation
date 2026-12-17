@@ -10,6 +10,7 @@ import data.ContactDetails;
 import data.Dependent;
 import data.EmergencyContact;
 import data.Employee;
+import data.ReferenceData;
 import data.TestDataFactory;
 import pages.pim.ContactDetailsPage;
 import pages.pim.DependentsPage;
@@ -24,21 +25,23 @@ import tests.pim.PimTestBase;
  */
 public class MyInfoTest extends PimTestBase {
 
+	private static final String NATIONALITY = ReferenceData.get().nationality();
+
 	@Test(groups = { "regression", "myinfo" }, description = "An employee updates their own personal details, and the admin sees the change")
 	public void ownPersonalDetailsCanBeUpdated() {
 		Employee employee = addEmployeeAndSignInAs();
 
 		PersonalDetailsPage myInfo = new PersonalDetailsPage().openPersonalDetails();
-		String message = myInfo.selectNationality("Indian").selectMaritalStatus("Single").selectGender("Female").savePersonalDetails();
+		String message = myInfo.selectNationality(NATIONALITY).selectMaritalStatus("Single").selectGender("Female").savePersonalDetails();
 		assertEquals(message, "Successfully Updated");
 
 		myInfo.reload();
-		assertEquals(myInfo.getNationality(), "Indian");
+		assertEquals(myInfo.getNationality(), NATIONALITY);
 		assertEquals(myInfo.getMaritalStatus(), "Single");
 		assertEquals(myInfo.getGender(), "Female");
 
 		PersonalDetailsPage inPim = freshAdminSession().openPim().openEmployee(employee.getEmployeeId());
-		assertEquals(inPim.getNationality(), "Indian");
+		assertEquals(inPim.getNationality(), NATIONALITY);
 		assertEquals(inPim.getMaritalStatus(), "Single");
 	}
 

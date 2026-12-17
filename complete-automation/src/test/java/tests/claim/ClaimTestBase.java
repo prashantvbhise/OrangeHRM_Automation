@@ -1,9 +1,13 @@
 package tests.claim;
 
+import java.util.Map;
+
+import api.RecordType;
+import api.Records;
 import data.Employee;
+import data.ReferenceData;
 import data.TestDataFactory;
 import pages.claim.ClaimMenu;
-import pages.pim.PersonalDetailsPage;
 import tests.pim.PimTestBase;
 import utils.TestDataUtil;
 
@@ -13,26 +17,32 @@ import utils.TestDataUtil;
  */
 public abstract class ClaimTestBase extends PimTestBase {
 
-	protected static final String CURRENCY = "Indian Rupee";
+	protected static final String CURRENCY = ReferenceData.get().currency().name();
 
 	/** An employee who can sign in, and an event and expense type they can claim for. */
 	protected record ClaimSetup(Employee employee, String event, String expenseType) {
 	}
 
-	/** Signs in as admin, adds an employee with a login, an event and an expense type. Ends signed in as admin. */
+	/**
+	 * Adds an employee with a login, an event and an expense type (through the API), then signs in as admin and opens
+	 * Claim.
+	 */
 	protected ClaimSetup addEmployeeAndClaimTypes() {
 		Employee employee = TestDataFactory.newEmployeeWithLogin();
-		addAsAdmin(employee);
-		String event = TestDataUtil.uniqueName("Event");
-		String expenseType = TestDataUtil.uniqueName("Expense");
-		// OrangeHRM lets an event or expense type be deleted even when a claim uses it
-		cleanUpAfterTest("delete expense type " + expenseType,
-				() -> freshAdminSession().openClaim().openExpenseTypes().deleteIfPresent(expenseType));
-		cleanUpAfterTest("delete event " + event, () -> freshAdminSession().openClaim().openEvents().deleteIfPresent(event));
-		ClaimMenu menu = new PersonalDetailsPage().sideMenu().openClaim();
-		menu.openEvents().add(event);
-		menu.openExpenseTypes().add(expenseType);
+		addEmployee(employee);
+		String event = addClaimType(RecordType.CLAIM_EVENTS, "Event");
+		String expenseType = addClaimType(RecordType.EXPENSE_TYPES, "Expense");
+		loginPage().loginAsAdmin().openClaim();
 		return new ClaimSetup(employee, event, expenseType);
+	}
+
+	/** Adds an active event or expense type, deleted after the test, and returns its name. */
+	private String addClaimType(RecordType type, String prefix) {
+		String name = TestDataUtil.uniqueName(prefix);
+		// OrangeHRM lets an event or expense type be deleted even when a claim uses it
+		cleanUpAfterTest("delete " + name, () -> Records.deleteNamed(type, name));
+		Records.create(type, Map.of("name", name, "description", "Created by automated test", "status", true));
+		return name;
 	}
 
 	protected ClaimMenu claimMenu() {

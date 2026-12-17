@@ -8,6 +8,8 @@ import java.time.LocalDate;
 
 import org.testng.annotations.Test;
 
+import api.RecordType;
+import api.Records;
 import components.OxdDatePicker;
 import components.SideMenu;
 import data.Employee;
@@ -102,8 +104,7 @@ public class PerformanceTest extends PimTestBase {
 		addAsAdmin(reviewer);
 		addAnother(employee);
 		String tracker = TestDataUtil.uniqueName("Tracker");
-		cleanUpAfterTest("delete tracker " + tracker,
-				() -> freshAdminSession().openPerformance().openTrackers().deleteIfPresent(tracker));
+		cleanUpAfterTest("delete tracker " + tracker, () -> Records.deleteNamed(RecordType.TRACKERS, tracker));
 
 		TrackersPage trackers = new SideMenu().openPerformance().openTrackers();
 		assertEquals(trackers.add(tracker, employee.getLastName(), reviewer.getLastName()), "Successfully Saved");

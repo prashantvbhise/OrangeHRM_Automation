@@ -4,13 +4,17 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import base.BaseTest;
 import pages.auth.LoginPage;
 import pages.dashboard.DashboardPage;
+import utils.CsvData;
 
 public class LoginTest extends BaseTest {
 
@@ -22,19 +26,25 @@ public class LoginTest extends BaseTest {
 		assertEquals(dashboard.header().getModuleTitle(), "Dashboard");
 	}
 
-	@Test(groups = { "regression", "auth" }, description = "A wrong password is rejected")
-	public void wrongPasswordIsRejected() {
-		LoginPage login = loginPage().attemptLogin("Admin", "wrong-password");
-
-		assertEquals(login.getErrorMessage(), "Invalid credentials");
-		assertTrue(login.getCurrentUrl().contains("/auth/login"), "Should stay on the login page");
+	/** One run per row of testdata/invalid-logins.csv: a username and password, and the error the page should show. */
+	@DataProvider(name = "invalidLogins")
+	public Object[][] invalidLogins() {
+		return CsvData.asDataProvider("testdata/invalid-logins.csv");
 	}
 
-	@Test(groups = { "regression", "auth" }, description = "Empty username and password are both reported as required")
-	public void emptyCredentialsAreRequired() {
-		List<String> errors = loginPage().attemptLogin("", "").waitForFieldErrors();
+	@Test(groups = { "regression", "auth" }, dataProvider = "invalidLogins",
+			description = "A login with wrong or missing credentials is rejected with the right message")
+	public void invalidLoginIsRejected(Map<String, String> login) {
+		LoginPage page = loginPage().attemptLogin(login.get("username"), login.get("password"));
 
-		assertEquals(errors, List.of("Required", "Required"));
+		String alert = login.get("alert");
+		if (!alert.isEmpty()) {
+			assertEquals(page.getErrorMessage(), alert, login.get("case"));
+		} else {
+			List<String> expected = Arrays.asList(login.get("fieldErrors").split("\\|"));
+			assertEquals(page.waitForFieldErrors(), expected, login.get("case"));
+		}
+		assertTrue(page.getCurrentUrl().contains("/auth/login"), login.get("case") + ": should stay on the login page");
 	}
 
 	@Test(groups = { "smoke", "regression", "auth" }, description = "Logging out returns to the login page")

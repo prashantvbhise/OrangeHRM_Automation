@@ -4,24 +4,28 @@ import static org.testng.Assert.assertEquals;
 
 import org.testng.annotations.Test;
 
+import api.RecordType;
+import api.Records;
 import base.BaseTest;
+import data.Location;
+import data.TestDataFactory;
 import pages.admin.LocationsPage;
-import utils.TestDataUtil;
 
 public class LocationsTest extends BaseTest {
 
 	@Test(groups = { "regression", "admin" }, description = "A location can be added, found by name and deleted")
 	public void locationCanBeAddedFoundAndDeleted() {
-		String name = TestDataUtil.uniqueName("Location");
-		cleanUpAfterTest("delete location " + name, () -> freshAdminSession().openAdmin().openLocations().deleteIfPresent(name));
+		Location location = TestDataFactory.newLocation();
+		String name = location.name();
+		cleanUpAfterTest("delete location " + name, () -> Records.deleteNamed(RecordType.LOCATIONS, name));
 		LocationsPage locations = loginPage().loginAsAdmin().openAdmin().openLocations();
 
-		assertEquals(locations.add(name, "Pune", "India"), "Successfully Saved");
+		assertEquals(locations.add(name, location.city(), location.country()), "Successfully Saved");
 
 		locations.searchByName(name);
 		assertEquals(locations.getRecordCount(), 1);
-		assertEquals(locations.getCellText(name, LocationsPage.COL_CITY), "Pune");
-		assertEquals(locations.getCellText(name, LocationsPage.COL_COUNTRY), "India");
+		assertEquals(locations.getCellText(name, LocationsPage.COL_CITY), location.city());
+		assertEquals(locations.getCellText(name, LocationsPage.COL_COUNTRY), location.country());
 		assertEquals(locations.getCellText(name, LocationsPage.COL_EMPLOYEES), "0");
 
 		assertEquals(locations.delete(name), "Successfully Deleted");

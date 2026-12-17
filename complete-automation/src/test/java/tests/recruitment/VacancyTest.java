@@ -12,7 +12,7 @@ public class VacancyTest extends RecruitmentTestBase {
 
 	@Test(groups = { "regression", "recruitment" }, description = "A vacancy can be added, then deleted")
 	public void vacancyCanBeAddedAndDeleted() {
-		OpenVacancy vacancy = addVacancy();
+		OpenVacancy vacancy = addVacancyThroughForm();
 
 		VacanciesPage vacancies = recruitmentMenu().openVacancies();
 		assertTrue(vacancies.isListed(vacancy.name()), vacancy.name() + " should be listed after saving");

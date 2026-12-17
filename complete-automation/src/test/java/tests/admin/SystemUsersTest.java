@@ -8,19 +8,22 @@ import java.util.List;
 import org.testng.annotations.Test;
 
 import base.BaseTest;
+import config.ConfigReader;
 import pages.admin.SystemUsersPage;
 
 public class SystemUsersTest extends BaseTest {
 
+	private static final String ADMIN = ConfigReader.get("admin.username");
+
 	@Test(groups = { "smoke", "regression", "admin" }, description = "Searching by username finds that user")
 	public void searchByUsername() {
 		SystemUsersPage users = loginPage().loginAsAdmin().openAdmin()
-				.enterUsername("Admin")
+				.enterUsername(ADMIN)
 				.search();
 
-		assertTrue(users.getRecordCount() >= 1, "The Admin user should be found");
+		assertTrue(users.getRecordCount() >= 1, "The admin user should be found");
 		users.getColumnValues(SystemUsersPage.COL_USERNAME)
-				.forEach(name -> assertTrue(name.equalsIgnoreCase("Admin"), "Unexpected user in results: " + name));
+				.forEach(name -> assertTrue(name.equalsIgnoreCase(ADMIN), "Unexpected user in results: " + name));
 	}
 
 	@Test(groups = { "regression", "admin" }, description = "Filtering by user role shows only users with that role")

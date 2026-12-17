@@ -6,6 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 
 import components.OxdDatePicker;
 import components.OxdDropdown;
@@ -113,7 +114,7 @@ public class ClaimPage extends ClaimBasePage {
 		click(By.xpath("//button[normalize-space()=" + XPathUtil.literal(button) + "]"));
 		toast().waitForSuccess();
 		// The claim is redrawn with its new status
-		WaitUtils.getWait().until(d -> {
+		WaitUtils.getWait().ignoring(StaleElementReferenceException.class).until(d -> {
 			String status = value(STATUS);
 			return !status.isEmpty() && !status.equals(before);
 		});

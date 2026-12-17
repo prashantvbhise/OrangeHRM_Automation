@@ -1,0 +1,10 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Deletes data earlier test runs left on the site (see housekeeping.TestDataSweeper). Run with: mvn test -Dsuite=sweep
+     Don't run it while another run of these tests is going against the same site: it deletes their employees too. -->
+<suite name="Test data sweep">
+    <test name="Sweep">
+        <classes>
+            <class name="tests.housekeeping.SweepTestDataTest"/>
+        </classes>
+    </test>
+</suite>

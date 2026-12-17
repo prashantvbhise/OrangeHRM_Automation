@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.testng.annotations.Test;
 
+import api.BuzzApi;
 import data.Employee;
 import data.TestDataFactory;
 import pages.buzz.BuzzPage;
@@ -18,7 +19,7 @@ import utils.TestDataUtil;
 
 /**
  * Buzz: posting, commenting, liking and sharing. Every post has unique text, found among everyone else's posts on the
- * shared demo site, and is deleted after the test by whoever posted it. The admin's display name on the demo site
+ * shared demo site, and is deleted through the API after the test. The admin's display name on the demo site
  * keeps changing, so names are only checked for a test employee.
  */
 public class BuzzTest extends PimTestBase {
@@ -29,7 +30,7 @@ public class BuzzTest extends PimTestBase {
 		String edited = text + " (edited)";
 		String comment = TestDataUtil.uniqueName("Comment");
 		BuzzPage buzz = loginPage().loginAsAdmin().openBuzz();
-		deletePostsAfterTest(null, text, edited);
+		deletePostsAfterTest(text, edited);
 
 		buzz.createPost(text);
 		assertEquals(buzz.getStats(text), new Stats(0, 0, 0));
@@ -54,7 +55,7 @@ public class BuzzTest extends PimTestBase {
 		BuzzPage adminBuzz = addAsAdmin(colleague).sideMenu().openBuzz();
 		String text = TestDataUtil.uniqueName("Post");
 		String comment = TestDataUtil.uniqueName("Comment");
-		deletePostsAfterTest(null, text);
+		deletePostsAfterTest(text);
 		adminBuzz.createPost(text);
 
 		BuzzPage buzz = switchUser(colleague.getUsername(), colleague.getPassword()).openBuzz();
@@ -71,11 +72,11 @@ public class BuzzTest extends PimTestBase {
 		BuzzPage adminBuzz = addAsAdmin(colleague).sideMenu().openBuzz();
 		String text = TestDataUtil.uniqueName("Post");
 		String note = TestDataUtil.uniqueName("Share");
-		deletePostsAfterTest(null, text);
+		deletePostsAfterTest(text);
 		adminBuzz.createPost(text);
 
 		BuzzPage buzz = switchUser(colleague.getUsername(), colleague.getPassword()).openBuzz();
-		deletePostsAfterTest(colleague, note);
+		deletePostsAfterTest(note);
 		buzz.sharePost(text, note);
 
 		assertEquals(buzz.getAuthor(note), colleague.getFirstAndLastName());
@@ -83,13 +84,11 @@ public class BuzzTest extends PimTestBase {
 		assertEquals(buzz.getStats(text).shares(), 1, "The original should count the share");
 	}
 
-	/** Deletes the posts with these texts after the test, signed in as their author: the employee, or the admin if null. */
-	private void deletePostsAfterTest(Employee author, String... texts) {
+	/** Deletes the posts (or shares) with these texts after the test, through the admin's API session. */
+	private void deletePostsAfterTest(String... texts) {
 		cleanUpAfterTest("delete Buzz posts " + List.of(texts), () -> {
-			BuzzPage buzz = author == null ? freshAdminSession().openBuzz()
-					: switchUser(author.getUsername(), author.getPassword()).openBuzz();
 			for (String text : texts) {
-				buzz.deletePostIfPresent(text);
+				BuzzApi.findShares(text::equals).forEach(BuzzApi::deleteShare);
 			}
 		});
 	}
