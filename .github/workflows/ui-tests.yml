@@ -1,0 +1,105 @@
+# OrangeHRM UI tests, run by hand: GitHub > Actions > "OrangeHRM UI tests" > Run workflow.
+# There are no automatic triggers on purpose. Add `push:` or `schedule:` under `on:` to run it on every push or nightly.
+name: OrangeHRM UI tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Suite to run (sweep only deletes leftover test data)
+        type: choice
+        options: [smoke, regression, sweep]
+        default: smoke
+      browser:
+        description: Browser
+        type: choice
+        options: [chrome, firefox, edge]
+        default: chrome
+      threads:
+        description: Tests run at once (browsers)
+        type: choice
+        options: ['1', '2', '3', '4']
+        default: '3'
+      groups:
+        description: Only these TestNG groups, comma-separated (e.g. leave,e2e). Empty runs the whole suite
+        type: string
+        default: ''
+      retries:
+        description: Times a failed test is run again
+        type: choice
+        options: ['0', '1', '2']
+        default: '1'
+      sweep_after:
+        description: Afterwards, delete test data that failed clean-ups left on the site
+        type: boolean
+        default: true
+
+# One run at a time: two runs must not work on the shared demo's data together (the sweep could delete the other's)
+concurrency:
+  group: orangehrm-ui-tests
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ui-tests:
+    name: ${{ inputs.suite }} on ${{ inputs.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: complete-automation
+    env:
+      # The inputs reach the commands as environment variables, never pasted into the script text
+      SUITE: ${{ inputs.suite }}
+      BROWSER: ${{ inputs.browser }}
+      THREADS: ${{ inputs.threads }}
+      GROUPS: ${{ inputs.groups }}
+      RETRIES: ${{ inputs.retries }}
+      # Only needed for a private OrangeHRM; the public demo's login is in config.properties
+      ORANGEHRM_ADMIN_PASSWORD: ${{ secrets.ORANGEHRM_ADMIN_PASSWORD }}
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Run the ${{ inputs.suite }} suite
+        id: tests
+        run: |
+          mvn -B test -Dsuite="$SUITE" -Dbrowser="$BROWSER" -Dheadless=true \
+            -Dthread.count="$THREADS" -Drun.groups="$GROUPS" -Dretry.count="$RETRIES" \
+            -Dreport.tester="GitHub Actions ($GITHUB_ACTOR)"
+
+      - name: Show the run summary
+        if: always()
+        run: |
+          summary=$(ls -t reports/*/summary.md 2>/dev/null | head -1)
+          if [ -n "$summary" ]; then
+            cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+            echo "Download the full Extent report from the run's Artifacts." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No run summary was written: the run stopped before the tests started. See the log of the test step." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ inputs.suite }}-${{ inputs.browser }}-${{ github.run_number }}
+          path: |
+            complete-automation/reports/
+            complete-automation/target/surefire-reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Delete leftover test data
+        if: always() && inputs.sweep_after && inputs.suite != 'sweep'
+        run: mvn -B test -Dsuite=sweep -Dretry.count=0

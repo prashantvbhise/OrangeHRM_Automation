@@ -1,5 +1,7 @@
 # OrangeHRM UI Test Automation
 
+[![OrangeHRM UI tests](https://github.com/prashantvbhise/OrangeHRM_Automation/actions/workflows/ui-tests.yml/badge.svg)](https://github.com/prashantvbhise/OrangeHRM_Automation/actions/workflows/ui-tests.yml)
+
 End-to-end UI tests for the [OrangeHRM](https://www.orangehrm.com/) open-source HR application, written in
 Java with Selenium WebDriver, TestNG and ExtentReports, using the Page Object Model.
 
@@ -20,15 +22,16 @@ API, which is faster and more reliable than doing it through the screens.
 4. [Running the tests](#running-the-tests)
 5. [Configuration](#configuration)
 6. [Reports, screenshots and retries](#reports-screenshots-and-retries)
-7. [Project structure](#project-structure)
-8. [Framework design](#framework-design)
-9. [Reusable components](#reusable-components)
-10. [Utilities](#utilities)
-11. [Test data](#test-data)
-12. [Test catalogue](#test-catalogue)
-13. [Writing a new test](#writing-a-new-test)
-14. [Working with the shared demo site](#working-with-the-shared-demo-site)
-15. [Troubleshooting](#troubleshooting)
+7. [Continuous integration](#continuous-integration)
+8. [Project structure](#project-structure)
+9. [Framework design](#framework-design)
+10. [Reusable components](#reusable-components)
+11. [Utilities](#utilities)
+12. [Test data](#test-data)
+13. [Test catalogue](#test-catalogue)
+14. [Writing a new test](#writing-a-new-test)
+15. [Working with the shared demo site](#working-with-the-shared-demo-site)
+16. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -293,6 +296,65 @@ the report (category `Clean-up-failed`), and listed in the summary. Run `mvn tes
 what was left.
 
 Raw TestNG and Surefire results, including JUnit-style XML, are in `target/surefire-reports/`.
+
+---
+
+## Continuous integration
+
+The tests run on GitHub Actions through the workflow `.github/workflows/ui-tests.yml`, at the top of the repository.
+It runs **only when started by hand**: there are no automatic runs on push or on a schedule.
+
+### Starting a run
+
+1. On GitHub, open the repository's **Actions** tab and choose **OrangeHRM UI tests**.
+2. Click **Run workflow**, pick the options, and click the green **Run workflow** button.
+
+| Option | Choices | Default |
+|---|---|---|
+| Suite | `smoke`, `regression`, `sweep` (only deletes leftover test data) | `smoke` |
+| Browser | `chrome`, `firefox`, `edge` | `chrome` |
+| Threads | 1 to 4 tests at once | 3 |
+| Groups | TestNG groups, comma-separated, e.g. `leave,e2e`. Empty runs the whole suite | empty |
+| Retries | 0, 1 or 2 | 1 |
+| Delete leftover test data afterwards | runs the sweeper after the tests | on |
+
+### What a run does
+
+1. Checks out the code on a GitHub-hosted Linux machine, which already has the three browsers.
+2. Sets up Java 17, with Maven's downloads cached between runs.
+3. Runs `mvn test` headless with the chosen options.
+4. Always, even when tests fail:
+   - **Run summary:** `summary.md` is shown on the run's page (totals, failures with their likely cause,
+     retries, failed clean-ups).
+   - **Artifacts:** the Extent report and the Surefire results are uploaded as a zip, kept for 14 days.
+5. If chosen, runs the sweeper (`-Dsuite=sweep`).
+
+The run is marked failed if any test failed after its retries.
+
+Only one run goes at a time: a second run waits for the first, so two runs never work on the demo's data
+together. On CI (`CI=true`), Chrome and Edge also get `--disable-dev-shm-usage`, because Linux build machines give
+them little shared memory.
+
+### Settings and secrets
+
+Nothing needs setting up for the public demo: its login is in `config.properties`. To test a private OrangeHRM,
+add the repository secret `ORANGEHRM_ADMIN_PASSWORD` (Settings > Secrets and variables > Actions), and change the
+site address with `ORANGEHRM_BASE_URL` in the workflow's `env:`, or with `-Denv=`.
+
+### Running automatically later
+
+Add triggers under `on:` in the workflow, next to `workflow_dispatch:`:
+
+```yaml
+  push:
+    branches: [master]
+    paths: ['complete-automation/**']      # smoke on every change to the tests
+  schedule:
+    - cron: '30 20 * * *'                  # every night at 20:30 UTC (02:00 in India)
+```
+
+A run started by a trigger has no inputs, so it uses the defaults. Change the defaults, or pass the suite in the
+`mvn` command, to make it run the regression suite.
 
 ---
 

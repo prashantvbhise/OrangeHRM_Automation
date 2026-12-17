@@ -63,6 +63,11 @@ public final class DriverFactory {
 		}
 	}
 
+	// CI machines (GitHub Actions sets CI=true) run in containers with a small /dev/shm, where Chrome and Edge can
+	// crash on long runs. This makes them use /tmp instead
+	private static final boolean ON_CI = "true".equalsIgnoreCase(System.getenv("CI"));
+	private static final String CI_ARGUMENTS = "--disable-dev-shm-usage";
+
 	private static WebDriver create(BrowserType browser, boolean headless) {
 		switch (browser) {
 		case FIREFOX:
@@ -77,6 +82,9 @@ public final class DriverFactory {
 			if (headless) {
 				edge.addArguments("--headless=new", "--window-size=1920,1080");
 			}
+			if (ON_CI) {
+				edge.addArguments(CI_ARGUMENTS);
+			}
 			return new EdgeDriver(edge);
 		case CHROME:
 		default:
@@ -84,6 +92,9 @@ public final class DriverFactory {
 			chrome.setExperimentalOption("prefs", NO_PASSWORD_PROMPTS);
 			if (headless) {
 				chrome.addArguments("--headless=new", "--window-size=1920,1080");
+			}
+			if (ON_CI) {
+				chrome.addArguments(CI_ARGUMENTS);
 			}
 			return new ChromeDriver(chrome);
 		}
