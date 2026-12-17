@@ -121,6 +121,18 @@ mvn test -Dtest=ClaimTest#claimIsRejected
 mvn test -Dtest="PerformanceTest#kpiCanBeAddedFoundAndDeleted+trackerIsShownToEmployee"
 ```
 
+A run chosen with `-Dtest` runs one test at a time unless you give it a thread count: `-Dthread.count=2`.
+
+### One module, or one group
+
+`run.groups` replaces the suite's groups, so any module or mix of groups can be run without editing XML:
+
+```bash
+mvn test -Drun.groups=leave              # the Leave module
+mvn test -Drun.groups=e2e                # only the multi-user business flows
+mvn test -Drun.groups="pim,myinfo"       # two modules
+```
+
 ### Headed or headless
 
 ```bash
@@ -141,10 +153,13 @@ The suites run test **methods** in parallel (`parallel="methods"`), with 3 brows
 thread has its own browser and its own test data, so tests never share state. To change the number of browsers:
 
 ```bash
-mvn test -DthreadCount=2    # fewer browsers when memory is short
+mvn test -Dthread.count=2    # fewer browsers when memory is short
 ```
 
-A full regression run takes about 35 minutes with 2 browsers, depending on how busy the demo site is.
+Every run starts by printing the settings it really uses, e.g.
+`Run settings: suite 'OrangeHRM Smoke', ..., parallel methods with 2 threads, groups [auth], browser chrome (headless), retries 1, env default`.
+
+A full regression run takes about 35 minutes, depending on how busy the demo site is.
 
 ### Turning retries off
 
@@ -160,7 +175,7 @@ Options can be combined freely:
 
 ```bash
 mvn test -Dtest=DirectoryTest -Dheadless=true -Dretry.count=0
-mvn test -Dsuite=smoke -Dbrowser=edge -DthreadCount=2
+mvn test -Dsuite=smoke -Dbrowser=edge -Dthread.count=2
 ```
 
 ### From the IDE
@@ -186,6 +201,8 @@ Settings live in `src/test/resources/config.properties`:
 | `date.format` | `yyyy-dd-MM` | Format the date inputs expect. The demo site uses year-**day**-month |
 | `retry.count` | `1` | How many times a failed test is run again (`0` turns retries off) |
 | `report.tester` | | Name shown as the tester in the report |
+| `thread.count` | (suite XML: 3) | Tests (browsers) run at once. Also makes a `-Dtest` run parallel |
+| `run.groups` | (suite XML) | Run only these TestNG groups, comma-separated |
 | `sweep.before.run` | `false` | `true` runs the [leftover sweeper](#leftover-sweeper) before each suite |
 | `sweep.min.age.minutes` | `60` | The sweeper keeps named test records younger than this, in case a run elsewhere is using them |
 
@@ -374,6 +391,7 @@ The framework uses **explicit waits only**, with no implicit waits and no `Threa
 | `TestListener` | Creates the Extent test entry, logs pass, fail and skip, and attaches the failure screenshot. Each result keeps its own report entry, so parallel tests can't write to each other's |
 | `ExtentManager` | One report per run, in a time-stamped folder |
 | `RetryTransformer` / `RetryAnalyzer` | Give every `@Test` a retry analyser that re-runs failures up to `retry.count` times |
+| `RunSettingsListener` | Applies `thread.count` and `run.groups` to the suite before it starts, and prints the settings the run uses |
 | `SweepBeforeRunListener` | With `sweep.before.run=true`, runs the [leftover sweeper](#leftover-sweeper) before each suite |
 
 The listeners are registered in `src/test/resources/META-INF/services/org.testng.ITestNGListener`, so they
@@ -641,7 +659,7 @@ behaviour is worth knowing:
 | Symptom | What to do |
 |---|---|
 | `mvn` is not recognised | Install Maven or call IntelliJ's bundled `mvn.cmd` by its full path (see [Prerequisites](#prerequisites)) |
-| A run is killed, or browsers crash | Memory is short: use `-DthreadCount=2` (or 1) and `-Dheadless=true` |
+| A run is killed, or browsers crash | Memory is short: use `-Dthread.count=2` (or 1) and `-Dheadless=true` |
 | `TimeoutException` on a page that looks right in the screenshot | Usually the demo site was slow. Re-run the test alone. Raise `timeout.seconds` if it keeps happening |
 | `Unable to find an exact match for CDP version` warning | Harmless: Selenium is slightly older than the browser. Upgrade `selenium-java` to remove it |
 | A test fails only in parallel runs | Check that it uses unique data and doesn't depend on records another test changes |

@@ -22,6 +22,12 @@ public final class ConfigReader {
 	}
 
 	public static String get(String key) {
+		return find(key).orElseThrow(() -> new IllegalStateException("No value for config key '" + key + "' in " + files()
+				+ ", the JVM properties or the environment"));
+	}
+
+	/** The setting's value, or empty if it isn't set anywhere (or is blank). */
+	public static Optional<String> find(String key) {
 		String value = System.getProperty(key);
 		if (isBlank(value)) {
 			value = System.getenv("ORANGEHRM_" + key.toUpperCase().replace('.', '_'));
@@ -29,11 +35,7 @@ public final class ConfigReader {
 		if (isBlank(value)) {
 			value = PROPERTIES.getProperty(key);
 		}
-		if (isBlank(value)) {
-			throw new IllegalStateException("No value for config key '" + key + "' in " + files()
-					+ ", the JVM properties or the environment");
-		}
-		return value.trim();
+		return isBlank(value) ? Optional.empty() : Optional.of(value.trim());
 	}
 
 	public static int getInt(String key) {

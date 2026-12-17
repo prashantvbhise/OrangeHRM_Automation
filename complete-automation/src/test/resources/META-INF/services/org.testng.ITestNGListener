@@ -1,3 +1,4 @@
+listeners.RunSettingsListener
 listeners.TestListener
 listeners.RetryTransformer
 listeners.SweepBeforeRunListener
