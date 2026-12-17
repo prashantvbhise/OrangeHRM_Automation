@@ -39,6 +39,12 @@ public class RunSettingsListener implements IAlterSuiteListener, ISuiteListener 
 	public void onStart(ISuite suite) {
 		XmlSuite xml = suite.getXmlSuite();
 		List<String> groups = xml.getTests().stream().flatMap(test -> test.getIncludedGroups().stream()).distinct().toList();
+		ExtentManager.addRunInfo("Suite", xml.getName());
+		ExtentManager.addRunInfo("Environment", ConfigReader.environment().orElse("default") + " (" + ConfigReader.get("base.url") + ")");
+		ExtentManager.addRunInfo("Browser", ConfigReader.get("browser") + (ConfigReader.getBoolean("headless") ? ", headless" : ""));
+		ExtentManager.addRunInfo("Threads", String.valueOf(xml.getThreadCount()));
+		ExtentManager.addRunInfo("Groups", groups.isEmpty() ? "all" : String.join(", ", groups));
+		ExtentManager.addRunInfo("Retries", ConfigReader.get("retry.count"));
 		System.out.printf("Run settings: suite '%s', %s, parallel %s with %d threads, groups %s, browser %s%s, retries %s, env %s%n",
 				xml.getName(), ConfigReader.get("base.url"), xml.getParallel(), xml.getThreadCount(),
 				groups.isEmpty() ? "(all)" : groups, ConfigReader.get("browser"),

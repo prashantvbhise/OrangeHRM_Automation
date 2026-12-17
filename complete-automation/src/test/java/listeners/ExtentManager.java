@@ -31,12 +31,15 @@ public final class ExtentManager {
 			extent = new ExtentReports();
 			extent.attachReporter(reporter);
 			extent.setSystemInfo("Tester", ConfigReader.get("report.tester"));
-			extent.setSystemInfo("Browser", ConfigReader.get("browser"));
-			extent.setSystemInfo("Headless", ConfigReader.get("headless"));
-			extent.setSystemInfo("Application", ConfigReader.get("base.url"));
 			extent.setSystemInfo("Java", System.getProperty("java.version"));
 		}
 		return extent;
+	}
+
+	/** Adds a run setting to the report's environment details and to the run summary. */
+	public static synchronized void addRunInfo(String name, String value) {
+		getInstance().setSystemInfo(name, value);
+		RunSummary.setting(name, value);
 	}
 
 	public static synchronized void flush() {

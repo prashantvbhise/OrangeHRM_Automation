@@ -246,16 +246,53 @@ mvn test -Denv=local
 
 ## Reports, screenshots and retries
 
-- **Extent report:** each run writes its own report to `reports/<yyyy-MM-dd_HH-mm-ss>/index.html`, so
-  later runs never overwrite earlier ones. The run prints the path when it ends. `reports/` is git-ignored.
-- **Screenshots:** when a test fails, `BaseTest` takes a screenshot before it closes the browser, and the
-  report embeds it as Base64, so the report is a single self-contained file you can share.
-- **Retries:** `RetryTransformer` gives every test a `RetryAnalyzer`, which re-runs a failed test up to
-  `retry.count` times. This absorbs the shared demo site's occasional slowness and HTTP 500 errors. A test
-  that needed a retry is still marked as **Retried** in the report, so flakiness stays visible.
-- **Console summary:** Maven prints `Tests run / Failures / Errors / Skipped`. A test that failed once and
-  passed on retry counts once as skipped (the first attempt) and once as passed.
-- **Surefire output:** raw TestNG and Surefire results are written to `target/surefire-reports/`.
+Each run writes a folder `reports/<yyyy-MM-dd_HH-mm-ss>/`, so later runs never overwrite earlier ones. `reports/` is
+git-ignored. The run prints the folder's two files when it ends:
+
+- **`index.html`, the Extent report:**
+  - **Run details:** the suite, environment and site address, browser, threads, groups and retries, so you can
+    tell what a report covers.
+  - **Every test:** its description, and categories for its groups (module, `smoke`, `e2e`...).
+  - **A failed test:**
+    - a screenshot of the page at the moment it failed, embedded as Base64 so the report is a single file you can share;
+    - the page address;
+    - the error;
+    - the likely cause, when the shared site was at fault (see below).
+  - **Categories** to filter on: `Retried`, `Clean-up-failed`, and one per cause.
+- **`summary.md`, the run summary:**
+  - the totals, and how many tests passed only after a retry;
+  - the run details;
+  - then three lists: the failed tests with their cause and page, the tests that needed a retry, and failed
+    clean-up steps.
+  - The same text is printed at the end of the run. It's Markdown, so CI shows it on the run's page.
+
+### Likely causes
+
+When a test fails, `utils.FailureDiagnosis` looks at the error and at the browser, which is still open, for signs
+that the demo site rather than the application caused it:
+
+| Cause | Sign |
+|---|---|
+| **Site ended the session** | The page says "Session Expired", or the browser is back on the login page (not counted for the `auth` tests) |
+| **Site server error** | The page shows a server error, or an API call got an HTTP 5xx |
+| **Site slow** | A wait ran out while a loading spinner was still showing |
+
+A failure with **no cause** is the one to look at first: the application or the test is probably at fault.
+
+### Retries
+
+`RetryTransformer` gives every test a `RetryAnalyzer`, which re-runs a failed test up to `retry.count` times. This
+absorbs the shared site's occasional slowness and errors. A test that needed a retry is still tagged **Retried**
+in the report and listed in the summary, so flakiness stays visible. Maven's `Tests run / Failures / Errors /
+Skipped` line counts the failed first attempt as skipped, and the retry as passed.
+
+### Clean-up failures
+
+A clean-up step that fails doesn't fail its test. It is printed as `Clean-up failed (...)`, logged on the test in
+the report (category `Clean-up-failed`), and listed in the summary. Run `mvn test -Dsuite=sweep` afterwards to remove
+what was left.
+
+Raw TestNG and Surefire results, including JUnit-style XML, are in `target/surefire-reports/`.
 
 ---
 
@@ -347,10 +384,9 @@ Rules the pages follow:
 ### `BaseTest`: the test lifecycle
 
 - **`@BeforeMethod`** opens a new browser for the test, on the login page.
-- **`@AfterMethod`**, in this order:
-  1. takes a screenshot if the test failed;
-  2. runs the test's clean-up steps;
-  3. closes the browser.
+- **Between the test and `@AfterMethod`**, TestNG reports the result. For a failure, `TestListener` takes the
+  screenshot and diagnoses the cause while the page is still open.
+- **`@AfterMethod`** runs the test's clean-up steps, adds any that failed to the report, then closes the browser.
 - **`loginPage()`** returns the login page object.
 - **`switchUser(username, password)`** signs out through the server, signs in as someone else and opens
   their dashboard. It's used when a test needs two people, for example an employee submits and an admin
@@ -388,8 +424,8 @@ The framework uses **explicit waits only**, with no implicit waits and no `Threa
 
 | Class | What it does |
 |---|---|
-| `TestListener` | Creates the Extent test entry, logs pass, fail and skip, and attaches the failure screenshot. Each result keeps its own report entry, so parallel tests can't write to each other's |
-| `ExtentManager` | One report per run, in a time-stamped folder |
+| `TestListener` | Creates the Extent test entry, logs pass, fail and skip, attaches the failure screenshot, page address and likely cause, and writes the run summary at the end. Each result keeps its own report entry, so parallel tests can't write to each other's |
+| `ExtentManager` | One report per run, in a time-stamped folder, with the run details |
 | `RetryTransformer` / `RetryAnalyzer` | Give every `@Test` a retry analyser that re-runs failures up to `retry.count` times |
 | `RunSettingsListener` | Applies `thread.count` and `run.groups` to the suite before it starts, and prints the settings the run uses |
 | `SweepBeforeRunListener` | With `sweep.before.run=true`, runs the [leftover sweeper](#leftover-sweeper) before each suite |

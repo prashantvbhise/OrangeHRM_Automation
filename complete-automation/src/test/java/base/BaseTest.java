@@ -1,7 +1,9 @@
 package base;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 
 import org.testng.ITestResult;
 import org.testng.annotations.AfterMethod;
@@ -12,7 +14,6 @@ import driver.DriverFactory;
 import listeners.TestListener;
 import pages.auth.LoginPage;
 import pages.dashboard.DashboardPage;
-import utils.ScreenshotUtil;
 import utils.WaitUtils;
 
 /** Parent of every test class: opens a fresh browser on the login page before each test and closes it after. */
@@ -20,24 +21,24 @@ public abstract class BaseTest {
 
 	// Per thread, because parallel test methods share one instance of their test class
 	private static final ThreadLocal<Deque<Runnable>> CLEANUPS = ThreadLocal.withInitial(ArrayDeque::new);
+	private static final ThreadLocal<List<String>> CLEANUP_FAILURES = ThreadLocal.withInitial(ArrayList::new);
 
 	@BeforeMethod(alwaysRun = true)
 	public void openBrowser() {
 		CLEANUPS.get().clear();
+		CLEANUP_FAILURES.get().clear();
 		DriverFactory.initDriver();
 		openLoginPage();
 	}
 
 	@AfterMethod(alwaysRun = true)
 	public void closeBrowser(ITestResult result) {
-		// Capture the failure first, while the page still shows it; the listener adds it to the report
-		if (result.getThrowable() != null) {
-			String screenshot = ScreenshotUtil.captureBase64();
-			if (screenshot != null) {
-				result.setAttribute(TestListener.SCREENSHOT_ATTRIBUTE, screenshot);
-			}
-		}
+		// TestNG has already reported the result (the listener took the screenshot and diagnosed any failure while
+		// the page still showed it). Clean-up runs now, so its failures are added to the report afterwards
 		runCleanups();
+		if (!CLEANUP_FAILURES.get().isEmpty()) {
+			TestListener.reportCleanUpFailures(result, List.copyOf(CLEANUP_FAILURES.get()));
+		}
 		DriverFactory.quitDriver();
 	}
 
@@ -50,7 +51,9 @@ public abstract class BaseTest {
 			try {
 				step.run();
 			} catch (RuntimeException e) {
-				System.err.println("Clean-up failed (" + description + "): " + e);
+				String failure = "Clean-up failed (" + description + "): " + e;
+				System.err.println(failure);
+				CLEANUP_FAILURES.get().add(failure);
 			}
 		});
 	}
